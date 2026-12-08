@@ -1,0 +1,8 @@
+# build outputs
+/app
+/sqldiode
+/mongodiode
+*.test
+*.out
+.DS_Store
+/site/

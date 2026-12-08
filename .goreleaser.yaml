@@ -1,0 +1,31 @@
+# Release config: push a tag (git tag v1.0.0 && git push --tags) and the
+# Release workflow runs goreleaser. Check locally with: goreleaser check
+version: 2
+
+project_name: sqldiode
+
+builds:
+  - main: ./cmd/sqldiode
+    binary: sqldiode
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath # no build-machine paths in the binary
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github

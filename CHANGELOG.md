@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - unreleased
+
+First public release.
+
+- Read-only terminal browser for MySQL with vim-style keys, several connections open at once in a sidebar tree, buffers, search with match count, and mouse support.
+- Built-in MCP server (`sqldiode mcp`) that lets AI agents read the configured connections, limited to each connection's database. Only connections with MCP on (`mcp: true`, set in the connection form) are exposed; the connections file is read on every call, so changes apply without restarting the server.
+- Passwords are kept in the OS keyring, never in the connections file.
+- `ctrl-t` in the connection form tests the connection before it is saved.
+- `ctrl-r` (twice) in the connection list deletes a connection and its saved password.
+- TLS defaults to `preferred` (encrypted, certificate not checked, like the `mysql` client), so servers with MySQL's auto-generated certificate connect; `verify` checks the certificate.

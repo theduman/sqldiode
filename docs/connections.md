@@ -1,0 +1,62 @@
+# Connections
+
+Connections live in `~/.config/sqldiode/connections.yaml` (or `$XDG_CONFIG_HOME/sqldiode/`). Without the file sqldiode connects nowhere: it opens the new-connection form, and saving the form creates the file. Use `-config <file>` to read another file.
+
+## The file
+
+```yaml
+connections:
+  - name: local
+    host: 127.0.0.1
+    port: 3306
+    user: reader
+    database: shop          # optional: only this database
+  - name: prod-replica
+    host: db-replica.example.com
+    user: readonly_user
+    tls: verify
+    caFile: ~/certs/rds-ca.pem
+```
+
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `name` | yes | Name used in the app, on the command line and by MCP. Unique. |
+| `host` | yes | Server host name or IP. |
+| `port` | no | Default `3306`. |
+| `user` | yes | MySQL user. A user with only `SELECT` is the strongest setup, but not required. |
+| `database` | no | Limits the connection to one database: only its tables are listed, and through MCP no other database can be read. Empty: every database the user can see. |
+| `tls` | no | `preferred` (default): encrypted when the server offers TLS, the certificate is not checked, like the `mysql` client. `verify`: the certificate and host name are checked; needs a certificate signed by a known CA (or `caFile`) that names the host. `off`: no TLS. |
+| `caFile` | no | CA certificate (PEM) for `verify`, e.g. for cloud databases with their own CA. |
+| `mcp` | no | `true`: AI agents can read this connection through `sqldiode mcp`. Default `false`. |
+
+## Passwords
+
+```sh
+sqldiode passwd prod-replica     # asks for the password and saves it to the OS keyring
+```
+
+In the connection form the password field saves to the keyring too; leaving it empty keeps the saved one.
+
+## Managing connections in the app
+
+| Key | In the connection list (`␣c`) |
+|-----|-------------------------------|
+| `⏎` | Connect (or switch to it if already open) |
+| `ctrl-a` | New connection |
+| `ctrl-e` | Edit the selected connection |
+| `ctrl-x` | Disconnect the selected connection |
+| `ctrl-r` | Delete the selected connection: press it twice. Its saved password is removed from the keyring too. |
+
+In the form, `⏎` on the *Database* field connects with the values typed so far and lists the databases to choose from. `ctrl-t` connects with the values typed so far without saving and shows the server version or the error. Saving rewrites the file (comments are not kept) and reconnects.
+
+## Several connections at once
+
+Every open connection is a root of the sidebar tree, with its databases and tables under it. The table finder (`␣␣`) searches the open connections, the active one first. `x` on a connection in the sidebar, or `ctrl-x` in the list, disconnects it and closes only its tabs.
+
+## TLS and self-signed certificates
+
+Many MySQL servers use the certificate MySQL generates on install (`MySQL_Server_…_Auto_Generated_Server_Certificate`). It is self-signed and does not name the host, so `verify` rejects it; the default `preferred` still encrypts the connection. Use `verify` when the server has a certificate from a CA you trust, for example a managed cloud database with `caFile` set to the provider's CA. With `preferred` the server's identity is not checked, so someone who can intercept the network could pose as the server.
+
+## Status badges
+
+The title bar warns about risky setups: no TLS to a remote server, or a user that has write privileges (`⚠ RW user`). The app stays read-only either way; the badge tells you that the protection comes from sqldiode, not from the user's privileges.
