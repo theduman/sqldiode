@@ -10,6 +10,14 @@ A read-only terminal browser for MySQL 8+, with vim-style keys. It cannot write:
 
 Runs on macOS, Linux and Windows. Passwords are kept in the OS keyring: the macOS Keychain, the Secret Service (GNOME Keyring, KWallet) on Linux, the Credential Manager on Windows. On a Linux machine without a Secret Service (servers, containers) only connections without a password work.
 
+With Homebrew:
+
+```sh
+brew install theduman/tap/sqldiode
+```
+
+Prebuilt binaries for every platform are on the [releases page](https://github.com/theduman/sqldiode/releases).
+
 From source (Go 1.26 or newer; the patched toolchain pinned in `go.mod` is fetched automatically):
 
 ```sh

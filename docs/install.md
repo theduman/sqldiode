@@ -14,6 +14,14 @@ sqldiode -version
 
 Each release has a `checksums.txt` to verify the download.
 
+## Homebrew
+
+```sh
+brew install theduman/tap/sqldiode
+```
+
+`brew upgrade` installs new releases. The binaries are not signed by Apple, so the install clears macOS's quarantine flag on `sqldiode`; otherwise macOS refuses to open it.
+
 ## From source
 
 Needs Go 1.26 or newer. The patched Go toolchain pinned in `go.mod` is downloaded automatically.

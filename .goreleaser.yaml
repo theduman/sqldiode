@@ -29,3 +29,24 @@ checksum:
 
 changelog:
   use: github
+
+homebrew_casks:
+  - name: sqldiode
+    binaries: [sqldiode]
+    homepage: https://theduman.github.io/sqldiode/
+    description: "Read-only MySQL browser for the terminal and AI agents"
+    license: MIT
+    repository:
+      owner: theduman
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    commit_author:
+      name: theduman
+      email: 5095281+theduman@users.noreply.github.com
+    hooks:
+      post:
+        # the binaries are not signed by Apple: without this macOS refuses to open them
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/sqldiode"]
+          end
