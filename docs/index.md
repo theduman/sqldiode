@@ -4,7 +4,7 @@
 
 A *data diode* is a device that lets data flow in one direction only. sqldiode does the same for MySQL: you, and the AI agents you connect to it, can read a database, and nothing can be written back. Not by a typo, not by a confused agent, not even when the MySQL user is allowed to write.
 
-<!-- screenshot: add docs/assets/screenshot.png -->
+![sqldiode browsing a MySQL test database; a write attempt is rejected by the read-only guard](assets/demo.gif)
 
 ## What you get
 

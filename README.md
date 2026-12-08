@@ -4,6 +4,8 @@
 
 📖 **Documentation: https://theduman.github.io/sqldiode/**
 
+![sqldiode browsing a MySQL test database; a write attempt is rejected by the read-only guard](docs/assets/demo.gif)
+
 A read-only terminal browser for MySQL 8+, with vim-style keys. It cannot write: every statement passes a SELECT/SHOW-only guard and runs in a read-only session. The same connections can be handed to AI agents through a built-in MCP server.
 
 ## Install
