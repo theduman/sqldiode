@@ -8,6 +8,8 @@ copyright: MIT License
 
 theme:
   name: material
+  logo: assets/icon-white.svg
+  favicon: assets/icon.svg
   features:
     - navigation.sections
     - navigation.top
@@ -16,9 +18,13 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
+      primary: blue
+      accent: blue
       toggle: { icon: material/brightness-7, name: Dark mode }
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
+      primary: blue
+      accent: blue
       toggle: { icon: material/brightness-4, name: Light mode }
 
 markdown_extensions:
