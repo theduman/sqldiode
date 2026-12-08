@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - unreleased
+## [1.0.0] - 2026-12-09
 
 First public release.
 
@@ -12,3 +12,5 @@ First public release.
 - `ctrl-t` in the connection form tests the connection before it is saved.
 - `ctrl-r` (twice) in the connection list deletes a connection and its saved password.
 - TLS defaults to `preferred` (encrypted, certificate not checked, like the `mysql` client), so servers with MySQL's auto-generated certificate connect; `verify` checks the certificate.
+
+[1.0.0]: https://github.com/theduman/sqldiode/releases/tag/v1.0.0

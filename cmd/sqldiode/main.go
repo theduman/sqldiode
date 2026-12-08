@@ -33,7 +33,7 @@ const usage = `usage:
 flags:
 `
 
-// version is set at release time: -ldflags "-X main.version=1.0.0".
+// version is set at release time: -ldflags "-X main.version=v1.0.0".
 var version string
 
 // appVersion is the release version, else the module version (go install
