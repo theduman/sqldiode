@@ -1,5 +1,5 @@
 site_name: sqldiode
-site_description: A one-way window into MySQL for people and AI agents. Read-only terminal browser with vim-style keys and a built-in MCP server.
+site_description: Read-only MySQL browser for the terminal and AI agents. It can't write, even with a write-enabled user. Vim-style keys and a built-in MCP server.
 site_url: https://theduman.github.io/sqldiode/
 repo_url: https://github.com/theduman/sqldiode
 repo_name: theduman/sqldiode

@@ -1,6 +1,6 @@
 # sqldiode
 
-**A one-way window into MySQL for people and AI agents.** Like a data diode, which lets data flow in one direction only, sqldiode lets you and your agents read a database and never write to it.
+**Read-only MySQL browser for the terminal and AI agents. It can't write, even with a write-enabled user.** Like a data diode, which lets data flow in one direction only, sqldiode lets you and your agents read a database and never write to it.
 
 📖 **Documentation: https://theduman.github.io/sqldiode/**
 
