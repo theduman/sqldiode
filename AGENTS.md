@@ -55,5 +55,5 @@ Tests only touch databases and users named `apptest_*` and drop them afterwards.
 
 ## Pull requests
 
-- One topic per PR, with tests. CI (vet, race tests on Linux + MySQL, macOS/Windows build, gofmt, staticcheck, govulncheck) must pass.
+- One topic per PR, with tests. CI (vet, race tests on Linux + MySQL, Windows build, gofmt, staticcheck, govulncheck) must pass; the separate macOS workflow should pass too, unless GitHub cancelled it for lack of runners.
 - Describe how you verified the change. If it touches `internal/readonly`, `internal/query` or `internal/mcpserver`, say which attack tests cover it.
