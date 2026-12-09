@@ -44,7 +44,7 @@ connections:
   - name: prod-replica
     host: db-replica.example.com
     user: readonly_user
-    tls: verify             # off | preferred (default) | verify
+    tls: verify             # off | preferred (default) | verify | verify-ca
 ```
 
 Passwords are never stored in the file:

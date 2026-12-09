@@ -107,12 +107,12 @@ func newConnForm(c config.Connection, orig string) *connForm {
 		mk("User", c.User, ""),
 		mk("Password", "", pwHint+" (stored in the OS keyring)"),
 		mk("Database", c.Database, "⏎ choose from the server · empty: all databases"),
-		mk("TLS", tlsMode, "←/→ change · preferred: encrypted, certificate not checked · verify: checked"),
-		mk("CA file", c.CAFile, "PEM file for TLS verify (optional)"),
+		mk("TLS", tlsMode, "←/→ · preferred: cert not checked · verify: cert + host · verify-ca: cert"),
+		mk("CA file", c.CAFile, "PEM file: required for verify-ca, optional for verify"),
 		mk("MCP", mcp, "←/→ change · on: AI agents can read this connection (sqldiode mcp)"),
 	}}
 	f.fields[ffPassword].secret = true
-	f.fields[ffTLS].choices = []string{string(config.TLSPreferred), string(config.TLSVerify), string(config.TLSOff)}
+	f.fields[ffTLS].choices = []string{string(config.TLSPreferred), string(config.TLSVerify), string(config.TLSVerifyCA), string(config.TLSOff)}
 	f.fields[ffMCP].choices = []string{"off", "on"}
 	return f
 }

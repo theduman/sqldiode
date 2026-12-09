@@ -25,8 +25,8 @@ connections:
 | `port` | no | Default `3306`. |
 | `user` | yes | MySQL user. A user with only `SELECT` is the strongest setup, but not required. |
 | `database` | no | Limits the connection to one database: only its tables are listed, and through MCP no other database can be read. Empty: every database the user can see. |
-| `tls` | no | `preferred` (default): encrypted when the server offers TLS, the certificate is not checked, like the `mysql` client. `verify`: the certificate and host name are checked; needs a certificate signed by a known CA (or `caFile`) that names the host. `off`: no TLS. |
-| `caFile` | no | CA certificate (PEM) for `verify`, e.g. for cloud databases with their own CA. |
+| `tls` | no | `preferred` (default): encrypted when the server offers TLS, the certificate is not checked, like the `mysql` client. `verify`: the certificate and host name are checked; needs a certificate signed by a known CA (or `caFile`) that names the host. `verify-ca`: the certificate is checked against `caFile`, the host name is not (like `mysql --ssl-mode=VERIFY_CA`). `off`: no TLS. |
+| `caFile` | for `verify-ca` | CA certificate (PEM). Required for `verify-ca`; optional for `verify`, e.g. for cloud databases with their own CA. |
 | `mcp` | no | `true`: AI agents can read this connection through `sqldiode mcp`. Default `false`. |
 
 ## Passwords
@@ -56,6 +56,13 @@ Every open connection is a root of the sidebar tree, with its databases and tabl
 ## TLS and self-signed certificates
 
 Many MySQL servers use the certificate MySQL generates on install (`MySQL_Server_…_Auto_Generated_Server_Certificate`). It is self-signed and does not name the host, so `verify` rejects it; the default `preferred` still encrypts the connection. Use `verify` when the server has a certificate from a CA you trust, for example a managed cloud database with `caFile` set to the provider's CA. With `preferred` the server's identity is not checked, so someone who can intercept the network could pose as the server.
+
+To check a server that uses the auto-generated certificate, use `verify-ca` with the server's `ca.pem` (in the MySQL data directory, e.g. `/var/lib/mysql/ca.pem`) as `caFile`. The certificate must be signed by that CA; the host name is not checked, because the auto-generated certificate does not contain it.
+
+```yaml
+    tls: verify-ca
+    caFile: ~/certs/prod-mysql-ca.pem
+```
 
 ## Status badges
 

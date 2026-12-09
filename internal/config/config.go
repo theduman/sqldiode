@@ -24,6 +24,9 @@ const (
 	TLSOff       TLSMode = "off"
 	TLSPreferred TLSMode = "preferred"
 	TLSVerify    TLSMode = "verify"
+	// TLSVerifyCA checks the certificate against CAFile but not the host
+	// name, like the mysql client's --ssl-mode=VERIFY_CA.
+	TLSVerifyCA TLSMode = "verify-ca"
 )
 
 type Connection struct {
@@ -103,9 +106,12 @@ func Check(conns []Connection) error {
 			return fmt.Errorf("connection %q has no user", c.Name)
 		}
 		switch c.TLS {
-		case "", TLSOff, TLSPreferred, TLSVerify:
+		case "", TLSOff, TLSPreferred, TLSVerify, TLSVerifyCA:
 		default:
-			return fmt.Errorf("%q: tls must be off, preferred or verify (got %q)", c.Name, c.TLS)
+			return fmt.Errorf("%q: tls must be off, preferred, verify or verify-ca (got %q)", c.Name, c.TLS)
+		}
+		if c.TLS == TLSVerifyCA && c.CAFile == "" {
+			return fmt.Errorf("%q: tls verify-ca needs a caFile", c.Name)
 		}
 		c.CAFile = expandHome(c.CAFile)
 		c.applyDefaults()

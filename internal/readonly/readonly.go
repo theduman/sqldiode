@@ -106,6 +106,12 @@ func Open(ctx context.Context, c config.Connection, password string) (*DB, error
 			}
 			tc.RootCAs = pool
 		}
+		if c.TLS == config.TLSVerifyCA {
+			// Go has no "chain only" mode: skip the built-in check (which
+			// includes the host name) and verify the chain ourselves.
+			tc.InsecureSkipVerify = true
+			tc.VerifyConnection = verifyChain(tc.RootCAs)
+		}
 		cfg.TLS = tc
 	}
 
@@ -125,6 +131,23 @@ func Open(ctx context.Context, c config.Connection, password string) (*DB, error
 		return nil, err
 	}
 	return d, nil
+}
+
+// verifyChain checks that the server certificate chains to roots, without
+// checking the host name. Certificates the server sends after its own are
+// only used as intermediates, never trusted as roots.
+func verifyChain(roots *x509.CertPool) func(tls.ConnectionState) error {
+	return func(cs tls.ConnectionState) error {
+		if len(cs.PeerCertificates) == 0 {
+			return errors.New("tls: server sent no certificate")
+		}
+		inter := x509.NewCertPool()
+		for _, cert := range cs.PeerCertificates[1:] {
+			inter.AddCert(cert)
+		}
+		_, err := cs.PeerCertificates[0].Verify(x509.VerifyOptions{Roots: roots, Intermediates: inter})
+		return err
+	}
 }
 
 func (d *DB) init(ctx context.Context) error {

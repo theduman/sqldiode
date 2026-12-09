@@ -2,7 +2,18 @@ package readonly
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"database/sql"
+	"encoding/pem"
 	"errors"
+	"math/big"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -125,6 +136,101 @@ func TestTLS(t *testing.T) {
 		t.Errorf("verify must reject an untrusted certificate")
 	} else if !strings.Contains(err.Error(), "certificate") {
 		t.Errorf("expected certificate error, got %v", err)
+	}
+}
+
+// verify-ca checks the certificate against caFile but not the host name, so
+// a server with MySQL's auto-generated certificate connects once its CA is
+// given, and is refused with any other CA.
+func TestTLSVerifyCA(t *testing.T) {
+	env := testdb.New(t)
+	ctx := context.Background()
+	dir := t.TempDir()
+
+	serverCA := filepath.Join(dir, "server-ca.pem")
+	writeCert(t, serverCA, serverCACert(t, env.Root()))
+	c := env.Root()
+	c.TLS, c.CAFile = config.TLSVerifyCA, serverCA
+	d, err := Open(ctx, c, "")
+	if err != nil {
+		t.Fatalf("verify-ca with the server's CA must connect: %v", err)
+	}
+	if d.Info.TLSCipher == "" {
+		t.Errorf("verify-ca connection should be encrypted")
+	}
+	d.Close()
+
+	// verify (host name checked) still refuses the same CA: the
+	// auto-generated certificate does not name the host.
+	c.TLS = config.TLSVerify
+	if d, err := Open(ctx, c, ""); err == nil {
+		d.Close()
+		t.Errorf("verify must check the host name")
+	}
+
+	otherCA := filepath.Join(dir, "other-ca.pem")
+	writeCert(t, otherCA, selfSignedCA(t))
+	c.TLS, c.CAFile = config.TLSVerifyCA, otherCA
+	if d, err := Open(ctx, c, ""); err == nil {
+		d.Close()
+		t.Errorf("verify-ca must reject a certificate from another CA")
+	} else if !strings.Contains(err.Error(), "certificate") {
+		t.Errorf("expected certificate error, got %v", err)
+	}
+}
+
+// serverCACert returns the CA the test server sends at the end of its chain
+// (MySQL sends its auto-generated CA along with the server certificate).
+func serverCACert(t *testing.T, c config.Connection) *x509.Certificate {
+	var chain []*x509.Certificate
+	cfg := mysql.NewConfig()
+	cfg.Net = "tcp"
+	cfg.Addr = c.Addr()
+	cfg.User = c.User
+	cfg.TLS = &tls.Config{InsecureSkipVerify: true, VerifyConnection: func(cs tls.ConnectionState) error {
+		chain = cs.PeerCertificates
+		return nil
+	}}
+	conn, err := mysql.NewConnector(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := sql.OpenDB(conn)
+	defer db.Close()
+	if err := db.Ping(); err != nil {
+		t.Fatal(err)
+	}
+	if len(chain) < 2 {
+		t.Skipf("server sent %d certificates, no CA to test verify-ca with", len(chain))
+	}
+	return chain[len(chain)-1]
+}
+
+func selfSignedCA(t *testing.T) *x509.Certificate {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "other CA"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cert
+}
+
+func writeCert(t *testing.T, path string, cert *x509.Certificate) {
+	data := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Raw})
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 

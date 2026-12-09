@@ -42,15 +42,26 @@ func TestTLSDefaultsToPreferred(t *testing.T) {
 	}
 }
 
+func TestVerifyCAParses(t *testing.T) {
+	conns, err := Parse([]byte("connections:\n  - {name: a, host: h, user: u, tls: verify-ca, caFile: /tmp/ca.pem}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conns[0].TLS != TLSVerifyCA {
+		t.Errorf("want verify-ca, got %q", conns[0].TLS)
+	}
+}
+
 func TestParseErrors(t *testing.T) {
 	cases := map[string]string{
-		"empty":    "connections: []",
-		"no name":  "connections:\n  - {host: h, user: u}",
-		"no host":  "connections:\n  - {name: a, user: u}",
-		"dup":      "connections:\n  - {name: a, host: h, user: u}\n  - {name: a, host: h, user: u}",
-		"bad tls":  "connections:\n  - {name: a, host: h, user: u, tls: maybe}",
-		"bad yaml": "connections: [",
-		"no user":  "connections:\n  - {name: a, host: h}",
+		"empty":                    "connections: []",
+		"no name":                  "connections:\n  - {host: h, user: u}",
+		"no host":                  "connections:\n  - {name: a, user: u}",
+		"dup":                      "connections:\n  - {name: a, host: h, user: u}\n  - {name: a, host: h, user: u}",
+		"bad tls":                  "connections:\n  - {name: a, host: h, user: u, tls: maybe}",
+		"verify-ca without caFile": "connections:\n  - {name: a, host: h, user: u, tls: verify-ca}",
+		"bad yaml":                 "connections: [",
+		"no user":                  "connections:\n  - {name: a, host: h}",
 	}
 	for name, in := range cases {
 		if _, err := Parse([]byte(in)); err == nil {

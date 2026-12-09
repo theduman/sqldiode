@@ -2,6 +2,10 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- TLS mode `verify-ca`: checks the server certificate against `caFile` but not the host name (like `mysql --ssl-mode=VERIFY_CA`), so servers with MySQL's auto-generated certificate can be verified with their `ca.pem`.
+
 ## [1.0.1] - 2026-12-09
 
 - Homebrew: `brew install theduman/tap/sqldiode`.
