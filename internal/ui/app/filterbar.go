@@ -456,7 +456,7 @@ func (m *Model) renderComp() (string, rect) {
 		ms := map[byte]lipglossStyle{'c': lipglossFg(style.Cyan), 'k': style.AccentS, 'v': lipglossFg(style.Green)}[it.kind]
 		ls, ds := style.Base, style.Dim
 		if idx == m.comp.sel {
-			ms, ls, ds = ms.Background(style.BgCursor), ls.Background(style.BgCursor).Bold(true), ds.Background(style.BgCursor)
+			ms, ls, ds = style.Cur(ms), style.Cur(ls).Bold(true), style.Cur(ds)
 		}
 		gap := max(inner-2-ansi.StringWidth(it.label)-ansi.StringWidth(it.detail), 1)
 		line := ms.Render(mark) + ls.Render(it.label+strings.Repeat(" ", gap)) + ds.Render(it.detail)

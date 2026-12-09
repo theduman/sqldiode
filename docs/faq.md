@@ -19,7 +19,7 @@ In the OS keyring (Keychain, Secret Service, Credential Manager), never in `conn
 Without a Secret Service there is no keyring: connections without a password work, saved passwords do not. Use a passwordless local user or run sqldiode where a keyring exists.
 
 **The colors look wrong.**
-sqldiode uses a dark palette. Light terminal themes and `NO_COLOR` are not fully supported yet.
+sqldiode asks the terminal for its background color at start and uses a dark or a light palette to match. Terminals that do not answer get the dark palette. With `NO_COLOR` set (or a terminal without colors) the cursor, the active tab and badges are drawn in reverse video and selected rows are underlined.
 
 **Which MySQL versions work?**
 8.0 and newer, including compatible managed services.

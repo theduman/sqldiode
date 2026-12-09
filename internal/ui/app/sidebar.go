@@ -303,9 +303,9 @@ func (m *Model) renderNode(nd node, w int, sel bool) string {
 	}
 	bg := func(s lipglossStyle) lipglossStyle { return s }
 	if sel {
-		bg = func(s lipglossStyle) lipglossStyle { return s.Background(style.BgSel) }
+		bg = style.Sel
 		if m.focusSide {
-			bg = func(s lipglossStyle) lipglossStyle { return s.Background(style.BgCursor) }
+			bg = style.Cur
 		}
 	}
 	gap := w - ansi.StringWidth(plainLeft) - ansi.StringWidth(detail) - ansi.StringWidth(tag)

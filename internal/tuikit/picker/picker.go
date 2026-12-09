@@ -213,13 +213,13 @@ func (p *Model) renderItem(m match, w int, selected bool) string {
 	}
 	base, hl := style.Base, style.Match
 	if selected {
-		base = base.Background(style.BgSel).Bold(true)
-		hl = hl.Background(style.BgSel)
+		base = style.Sel(base).Bold(true)
+		hl = style.Sel(hl)
 	}
 	var b strings.Builder
 	prefix := "  "
 	if selected {
-		prefix = style.AccentS.Background(style.BgSel).Render("▌ ")
+		prefix = style.Sel(style.AccentS).Render("▌ ")
 	}
 	b.WriteString(prefix)
 	// fuzzy positions are byte offsets
@@ -235,7 +235,7 @@ func (p *Model) renderItem(m match, w int, selected bool) string {
 	if it.Detail != "" {
 		ds := style.Dim
 		if selected {
-			ds = ds.Background(style.BgSel)
+			ds = style.Sel(ds)
 		}
 		detail = ds.Render("  " + it.Detail)
 	}
@@ -243,7 +243,7 @@ func (p *Model) renderItem(m match, w int, selected bool) string {
 	if it.Tag != "" {
 		ts := style.AccentS
 		if selected {
-			ts = ts.Background(style.BgSel)
+			ts = style.Sel(ts)
 		}
 		tag = ts.Render(it.Tag)
 	}

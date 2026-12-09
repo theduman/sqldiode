@@ -3,17 +3,22 @@ package app
 import (
 	"context"
 	"fmt"
+	"image/color"
+	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/theduman/sqldiode/internal/config"
 	"github.com/theduman/sqldiode/internal/query"
 	"github.com/theduman/sqldiode/internal/readonly"
 	"github.com/theduman/sqldiode/internal/schema"
+	"github.com/theduman/sqldiode/internal/tuikit/style"
 )
 
 // ---------------------------------------------------------------- fake source
@@ -859,5 +864,66 @@ func TestHelpTextFitsNarrowScreen(t *testing.T) {
 		if w := ansi.StringWidth(l); w > 70-4-4 {
 			t.Fatalf("help line wider than the popup (%d): %q", w, ansi.Strip(l))
 		}
+	}
+}
+
+// The palette follows the terminal background: Init asks for it and the
+// answer switches between the dark and light palette.
+func TestThemeFollowsTerminalBackground(t *testing.T) {
+	t.Cleanup(func() { style.SetDark(true) })
+	asked := false
+	want := reflect.TypeOf(tea.RequestBackgroundColor())
+	var walk func(tea.Cmd)
+	walk = func(c tea.Cmd) {
+		if c == nil {
+			return
+		}
+		msg := c()
+		if b, ok := msg.(tea.BatchMsg); ok {
+			for _, c := range b {
+				walk(c)
+			}
+		} else if reflect.TypeOf(msg) == want {
+			asked = true
+		}
+	}
+	h := newHarness(t)
+	walk(h.m.Init())
+	if !asked {
+		t.Errorf("Init must request the terminal background colour")
+	}
+
+	h.send(tea.BackgroundColorMsg{Color: color.White})
+	if style.Fg != style.LightPalette.Fg {
+		t.Errorf("a light background must switch to the light palette")
+	}
+	h.send(tea.BackgroundColorMsg{Color: color.Black})
+	if style.Fg != style.DarkPalette.Fg {
+		t.Errorf("a dark background must switch to the dark palette")
+	}
+}
+
+// Without colours (NO_COLOR, TERM=dumb) backgrounds are dropped, so the
+// cursor must still show: reverse video survives the ASCII profile.
+func TestNoColorCursorVisible(t *testing.T) {
+	t.Cleanup(func() { style.SetNoColor(false) })
+	asciiScreen := func(h *harness) string {
+		var b strings.Builder
+		w := &colorprofile.Writer{Forward: &b, Profile: colorprofile.ASCII}
+		if _, err := w.Write([]byte(h.m.View().Content)); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+	reverse := regexp.MustCompile(`\x1b\[[0-9;]*\b7m`)
+
+	h := newHarness(t)
+	h.send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	if reverse.MatchString(asciiScreen(h)) {
+		t.Fatalf("with colours nothing should be reversed")
+	}
+	h.send(tea.ColorProfileMsg{Profile: colorprofile.ASCII})
+	if !reverse.MatchString(asciiScreen(h)) {
+		t.Errorf("without colours the cursor must be drawn in reverse video")
 	}
 }

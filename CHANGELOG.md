@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Light terminal themes: the colors follow the terminal's background, with a light palette for light backgrounds (dark stays the default when the terminal does not report its background).
+- `NO_COLOR` and terminals without colors: the cursor, the active tab and badges are drawn in reverse video and selected rows underlined, so they stay visible without background colors.
 - TLS mode `verify-ca`: checks the server certificate against `caFile` but not the host name (like `mysql --ssl-mode=VERIFY_CA`), so servers with MySQL's auto-generated certificate can be verified with their `ca.pem`.
 
 ## [1.0.1] - 2026-12-09

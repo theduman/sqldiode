@@ -280,7 +280,7 @@ func renderCell(p Params, cell Cell, col Column, w, r, c int, onRow bool) string
 		st = style.SearchHit
 	}
 	if onRow {
-		st = st.Background(style.BgSel)
+		st = style.Sel(st)
 	}
 	if onRow && c == p.CurCol && p.Focused {
 		st = style.Cursor
@@ -295,7 +295,7 @@ func renderCell(p Params, cell Cell, col Column, w, r, c int, onRow bool) string
 		}
 		arrow := style.Dim
 		if onRow {
-			arrow = arrow.Background(style.BgSel)
+			arrow = style.Sel(arrow)
 		}
 		if onRow && c == p.CurCol && p.Focused {
 			arrow = style.Cursor
