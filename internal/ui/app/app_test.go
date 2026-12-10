@@ -1065,3 +1065,30 @@ func TestFailedLoadDropsOldRows(t *testing.T) {
 		t.Fatalf("the error must be shown:\n%s", s)
 	}
 }
+
+// A foreign key over several columns is followed with all of them, taken
+// from the same row, whichever of its columns the cursor is on.
+func TestFollowCompositeFK(t *testing.T) {
+	fakeInfos["pairs"] = &schema.TableInfo{
+		Columns: []schema.Column{
+			{Name: "id", DataType: "int", ColumnType: "int", Key: "PRI"},
+			{Name: "uid", DataType: "int", ColumnType: "int"},
+			{Name: "uname", DataType: "varchar", ColumnType: "varchar(20)"},
+		},
+		FKs: []schema.ForeignKey{
+			{Name: "fk_user", Column: "uid", RefSchema: "shop", RefTable: "users", RefColumn: "id"},
+			{Name: "fk_user", Column: "uname", RefSchema: "shop", RefTable: "users", RefColumn: "name"},
+		},
+	}
+	t.Cleanup(func() { delete(fakeInfos, "pairs") })
+	for _, keys := range [][]string{{"l"}, {"l", "l"}} {
+		h := newHarness(t)
+		h.run(h.m.openTable("fake", "shop", "pairs", false, ""))
+		h.keys(keys...)
+		h.keys("g", "f")
+		b := h.m.curBuf()
+		if want := "id = 'uid-1' AND name = 'uname-1'"; b.Table != "users" || b.Where != want {
+			t.Fatalf("gf on column %d: %s %q, want %q", len(keys), b.Table, b.Where, want)
+		}
+	}
+}

@@ -4,6 +4,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Fixed: `gf` on a foreign key over several columns filtered the target table on the cursor's column only, so rows that shared just that part matched too. It now matches all columns of the key, from the same row.
 - Editing a connection: when the host, port or user changes and the password field is left empty, the saved password is no longer sent to the new target, neither by "test connection" nor after saving (it is removed). The form says so; type the password again, or leave it empty for none.
 - The title bar tells a checked certificate from an unchecked one: `TLS ✓` with `verify` / `verify-ca`, a yellow `TLS (unverified)` for a remote connection with `preferred` (encrypted, certificate not checked). Before, both showed the same green `TLS`. The default stays `preferred`.
 - MCP: a connection with a `database` refuses `SHOW GRANTS`, which lists the user's other databases. The docs no longer call the database scope an isolation: a view or stored function in the database can return rows of another one (with `SQL SECURITY DEFINER`, even when the MySQL user has no access to it). Use a MySQL user that can read only that database to keep data out of reach.

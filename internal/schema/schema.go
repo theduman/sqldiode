@@ -76,6 +76,18 @@ func (ti *TableInfo) FK(column string) (ForeignKey, bool) {
 	return ForeignKey{}, false
 }
 
+// FKColumns returns every column of the foreign key that fk is part of, in
+// key order: one entry for a single-column key, several for a composite one.
+func (ti *TableInfo) FKColumns(fk ForeignKey) []ForeignKey {
+	var out []ForeignKey
+	for _, f := range ti.FKs {
+		if f.Name == fk.Name && f.RefSchema == fk.RefSchema && f.RefTable == fk.RefTable {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
 func (ti *TableInfo) IndexesWith(column string) []Index {
 	var out []Index
 	for _, ix := range ti.Indexes {

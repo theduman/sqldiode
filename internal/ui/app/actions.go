@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -395,12 +396,24 @@ func (m *Model) followFK(b *Buffer) tea.Cmd {
 	if v.Null {
 		return m.setMsg("value is NULL, no row to follow", true)
 	}
-	numeric := false
-	if ci, ok := b.Info.Column(col); ok {
-		numeric = numericTypes[ci.DataType]
+	// a composite key matches on all its columns, taken from the same row
+	var conds []string
+	for _, part := range b.Info.FKColumns(fk) {
+		i := slices.Index(b.Names, part.Column)
+		if i < 0 {
+			return m.setMsg(part.Column+" (part of "+fk.Name+") is not loaded, no row to follow", true)
+		}
+		pv := b.Raw[b.CurRow][i]
+		if pv.Null {
+			return m.setMsg(part.Column+" (part of "+fk.Name+") is NULL, no row to follow", true)
+		}
+		numeric := false
+		if ci, ok := b.Info.Column(part.Column); ok {
+			numeric = numericTypes[ci.DataType]
+		}
+		conds = append(conds, query.Ident(part.RefColumn)+" = "+query.Literal(pv.S, numeric))
 	}
-	where := query.Ident(fk.RefColumn) + " = " + query.Literal(v.S, numeric)
-	return m.openTable(b.Conn, fk.RefSchema, fk.RefTable, true, where)
+	return m.openTable(b.Conn, fk.RefSchema, fk.RefTable, true, strings.Join(conds, " AND "))
 }
 
 func (m *Model) openDDL(b *Buffer) tea.Cmd {
