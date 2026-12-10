@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/theduman/sqldiode/internal/tuikit/termtext"
 )
 
 func params() Params {
@@ -13,15 +15,9 @@ func params() Params {
 	for i := 0; i < 30; i++ {
 		rows = append(rows, []Cell{{Text: "1"}, {Text: "Jane Doe"}, {Text: "77"}, {Null: true}})
 	}
-	rows[3][3] = Cell{Text: Sanitize("multi\nline\ttext")}
+	rows[3][3] = Cell{Text: termtext.Line("multi\nline\ttext")}
 	ComputeWidths(cols, rows)
 	return Params{Cols: cols, Rows: rows, Width: 60, Height: 10, RowNumStart: 1, Focused: true}
-}
-
-func TestSanitize(t *testing.T) {
-	if got := Sanitize("a\nb\tc\x1b[31m"); got != "a⏎b c␛[31m" {
-		t.Errorf("%q", got)
-	}
 }
 
 func TestRenderFitsWidth(t *testing.T) {

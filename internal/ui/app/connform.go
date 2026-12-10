@@ -15,6 +15,7 @@ import (
 	"github.com/theduman/sqldiode/internal/readonly"
 	"github.com/theduman/sqldiode/internal/tuikit/picker"
 	"github.com/theduman/sqldiode/internal/tuikit/style"
+	"github.com/theduman/sqldiode/internal/tuikit/termtext"
 	"github.com/theduman/sqldiode/internal/tuikit/textinput"
 )
 
@@ -286,7 +287,7 @@ func (m *Model) formDBs(msg formDBsMsg) {
 		if d == cur {
 			sel = len(items)
 		}
-		items = append(items, picker.Item{Label: d, Value: d})
+		items = append(items, picker.Item{Label: termtext.Line(d), Value: d})
 	}
 	p := picker.New("Database — "+f.value(ffName), items)
 	p.Hint = "⏎ choose · esc back"

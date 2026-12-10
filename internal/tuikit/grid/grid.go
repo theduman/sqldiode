@@ -67,15 +67,6 @@ type Geometry struct {
 	VisRows int
 }
 
-// Sanitize makes a value safe for one grid line.
-func Sanitize(s string) string {
-	if !strings.ContainsAny(s, "\n\r\t\x1b") {
-		return s
-	}
-	r := strings.NewReplacer("\r\n", "⏎", "\n", "⏎", "\r", "⏎", "\t", " ", "\x1b", "␛")
-	return r.Replace(s)
-}
-
 // ComputeWidths sizes each column to fit its title and the loaded values.
 func ComputeWidths(cols []Column, rows [][]Cell) {
 	for i := range cols {

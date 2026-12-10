@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/theduman/sqldiode/internal/tuikit/style"
+	"github.com/theduman/sqldiode/internal/tuikit/termtext"
 )
 
 type nodeKind int
@@ -93,7 +94,7 @@ func (m *Model) connNodes(out []node, conn string) []node {
 		return append(out, node{kind: nodeNote, depth: 1, conn: conn, label: "(no tables)"})
 	}
 	for _, sc := range schemasOf(tables) {
-		out = append(out, node{kind: nodeSchema, depth: 1, conn: conn, schema: sc, label: sc})
+		out = append(out, node{kind: nodeSchema, depth: 1, conn: conn, schema: sc, label: termtext.Line(sc)})
 		if !m.expanded[schemaKey(conn, sc)] {
 			continue
 		}
@@ -101,7 +102,7 @@ func (m *Model) connNodes(out []node, conn string) []node {
 			if t.Schema != sc {
 				continue
 			}
-			n := node{kind: nodeTable, depth: 2, conn: conn, schema: sc, table: t.Name, label: t.Name}
+			n := node{kind: nodeTable, depth: 2, conn: conn, schema: sc, table: t.Name, label: termtext.Line(t.Name)}
 			if t.IsView {
 				n.tag = "view"
 			} else if t.RowsEstimate >= 0 {
@@ -117,7 +118,7 @@ func (m *Model) connNodes(out []node, conn string) []node {
 				continue
 			}
 			for _, c := range ti.Columns {
-				cn := node{kind: nodeColumn, depth: 3, conn: conn, schema: sc, table: t.Name, label: c.Name, detail: c.ColumnType}
+				cn := node{kind: nodeColumn, depth: 3, conn: conn, schema: sc, table: t.Name, label: termtext.Line(c.Name), detail: termtext.Line(c.ColumnType)}
 				switch {
 				case c.Key == "PRI":
 					cn.tag = "PK"

@@ -10,6 +10,7 @@ import (
 	"github.com/theduman/sqldiode/internal/readonly"
 	"github.com/theduman/sqldiode/internal/schema"
 	"github.com/theduman/sqldiode/internal/tuikit/grid"
+	"github.com/theduman/sqldiode/internal/tuikit/termtext"
 )
 
 type bufKind int
@@ -81,10 +82,11 @@ func (b *Buffer) Title() string {
 	if b.Dup > 1 {
 		name += fmt.Sprintf(" (%d)", b.Dup)
 	}
-	return name
+	return termtext.Line(name)
 }
 
-func (b *Buffer) FullName() string { return b.Schema + "." + b.Table }
+// FullName is schema.table for display.
+func (b *Buffer) FullName() string { return termtext.Line(b.Schema + "." + b.Table) }
 
 func (b *Buffer) selectQuery() query.Select {
 	return query.Select{

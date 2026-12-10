@@ -12,6 +12,7 @@ import (
 	"github.com/theduman/sqldiode/internal/tuikit/keys"
 	"github.com/theduman/sqldiode/internal/tuikit/picker"
 	"github.com/theduman/sqldiode/internal/tuikit/style"
+	"github.com/theduman/sqldiode/internal/tuikit/termtext"
 )
 
 type pickerKind int
@@ -61,12 +62,12 @@ func (m *Model) openTablePicker() tea.Cmd {
 			continue
 		}
 		for _, t := range tables {
-			label := t.FullName()
+			label := termtext.Line(t.FullName())
 			if len(conns) > 1 {
 				label = conn + " · " + label
 			}
 			// only the table name is searched, not the connection or schema
-			it := picker.Item{Label: label, MatchFrom: len(label) - len(t.Name), Value: tableRef{conn, t.Schema, t.Name}}
+			it := picker.Item{Label: label, MatchFrom: len(label) - len(termtext.Line(t.Name)), Value: tableRef{conn, t.Schema, t.Name}}
 			switch {
 			case t.IsView:
 				it.Detail = "view"
@@ -228,19 +229,19 @@ func (m *Model) openColumnInfo(b *Buffer) {
 		lines = append(lines, style.Muted.Render(fmt.Sprintf("%-11s", k))+" "+v)
 	}
 	if c, ok := b.Info.Column(name); ok {
-		add("Column", style.Bold.Render(c.Name))
-		add("Type", c.ColumnType)
+		add("Column", style.Bold.Render(termtext.Line(c.Name)))
+		add("Type", termtext.Line(c.ColumnType))
 		add("Null", map[bool]string{true: "yes", false: "no"}[c.Nullable])
 		def := style.Dim.Render("—")
 		if c.Default != nil {
-			def = *c.Default
+			def = termtext.Line(*c.Default)
 		}
 		add("Default", def)
 		if c.Key != "" {
-			add("Key", c.Key)
+			add("Key", termtext.Line(c.Key))
 		}
 		if c.Extra != "" {
-			add("Extra", c.Extra)
+			add("Extra", termtext.Line(c.Extra))
 		}
 	}
 	for _, ix := range b.Info.IndexesWith(name) {
@@ -248,20 +249,20 @@ func (m *Model) openColumnInfo(b *Buffer) {
 		if ix.Unique {
 			kind = "unique"
 		}
-		add("Index", fmt.Sprintf("%s (%s: %s)", ix.Name, kind, strings.Join(ix.Columns, ", ")))
+		add("Index", termtext.Line(fmt.Sprintf("%s (%s: %s)", ix.Name, kind, strings.Join(ix.Columns, ", "))))
 	}
 	if fk, ok := b.Info.FK(name); ok {
-		add("FK", fmt.Sprintf("%s.%s(%s)  — gf to follow", fk.RefSchema, fk.RefTable, fk.RefColumn))
+		add("FK", termtext.Line(fmt.Sprintf("%s.%s(%s)  — gf to follow", fk.RefSchema, fk.RefTable, fk.RefColumn)))
 	}
 	if v, _, ok := b.curValue(); ok {
 		lines = append(lines, "", style.Muted.Render("Value"))
 		if v.Null {
 			lines = append(lines, style.Null.Render("<NULL>"))
 		} else {
-			lines = append(lines, prettyValue(v.S, b.Info)...)
+			lines = append(lines, prettyValue(termtext.Block(v.S), b.Info)...)
 		}
 	}
-	m.popup = &textPopup{title: "Column: " + name, lines: lines}
+	m.popup = &textPopup{title: "Column: " + termtext.Line(name), lines: lines}
 }
 
 func prettyValue(s string, _ any) []string {
@@ -341,7 +342,7 @@ func recordLines(b *Buffer, w int) []string {
 	var lines []string
 	for i, n := range b.Names {
 		v := b.Raw[b.CurRow][i]
-		label := style.Header.Render(padTo(ansi.Truncate(n, nameW, "…"), nameW))
+		label := style.Header.Render(padTo(ansi.Truncate(termtext.Line(n), nameW, "…"), nameW))
 		indent := strings.Repeat(" ", nameW)
 		sep := style.Dim.Render(" │ ")
 		if v.Null {
@@ -349,7 +350,7 @@ func recordLines(b *Buffer, w int) []string {
 			continue
 		}
 		var vlines []string
-		for _, l := range prettyValue(v.S, nil) {
+		for _, l := range prettyValue(termtext.Block(v.S), nil) {
 			vlines = append(vlines, strings.Split(ansi.Hardwrap(l, valW, true), "\n")...)
 		}
 		for j, vl := range vlines {

@@ -22,6 +22,7 @@ import (
 	"github.com/theduman/sqldiode/internal/tuikit/grid"
 	"github.com/theduman/sqldiode/internal/tuikit/keys"
 	"github.com/theduman/sqldiode/internal/tuikit/style"
+	"github.com/theduman/sqldiode/internal/tuikit/termtext"
 	"github.com/theduman/sqldiode/internal/tuikit/textinput"
 )
 
@@ -252,7 +253,7 @@ func (m *Model) loadInfo(conn, sc, t string) tea.Cmd {
 // ---------------------------------------------------------------- status message
 
 func (m *Model) setMsg(s string, isErr bool) tea.Cmd {
-	m.msg, m.msgErr = s, isErr
+	m.msg, m.msgErr = termtext.Line(s), isErr // errors may quote database text
 	m.msgSeq++
 	seq := m.msgSeq
 	d := 4 * time.Second
@@ -390,7 +391,7 @@ func (m *Model) applyLoaded(b *Buffer, msg loadedMsg) {
 	b.Cols = make([]grid.Column, len(msg.res.Columns))
 	for i, c := range msg.res.Columns {
 		b.Names[i] = c.Name
-		col := grid.Column{Title: c.Name}
+		col := grid.Column{Title: termtext.Line(c.Name)}
 		if ci, ok := b.Info.Column(c.Name); ok {
 			col.Right = numericTypes[ci.DataType]
 		}
@@ -412,7 +413,7 @@ func (m *Model) applyLoaded(b *Buffer, msg loadedMsg) {
 	for r, row := range msg.res.Rows {
 		cells := make([]grid.Cell, len(row))
 		for c, v := range row {
-			cells[c] = grid.Cell{Text: grid.Sanitize(truncateRunes(v.S, 500)), Null: v.Null}
+			cells[c] = grid.Cell{Text: termtext.Line(truncateRunes(v.S, 500)), Null: v.Null}
 		}
 		b.Rows[r] = cells
 	}
@@ -621,7 +622,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			b.Err = msg.err
 			return m, m.setMsg(msg.err.Error(), true)
 		}
-		b.Lines, b.TextHit = strings.Split(msg.text, "\n"), 0
+		b.Lines, b.TextHit = strings.Split(termtext.Block(msg.text), "\n"), 0
 		return m, nil
 
 	case whichKeyMsg:

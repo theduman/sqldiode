@@ -13,6 +13,7 @@ sqldiode promises one thing above all: **it cannot change a database**, from the
 3. **Read-only session.** Every connection in the pool is opened with `transaction_read_only = 1`. MySQL itself then refuses writes, DDL and account changes, and stored functions that write (`SELECT f()` where `f` inserts rows). Each connection also drops `ANSI_QUOTES` and `NO_BACKSLASH_ESCAPES` from its session, so the server reads quotes exactly like the guard; sqldiode refuses to work if that did not happen.
 4. **Database scope (MCP).** A connection with a `database` cannot name any other database in a query.
 5. **One gate in the code.** Only one package can talk to MySQL, and every statement in it goes through the guard; tests check the code itself for this.
+6. **Terminal safety.** Values, names, DDL and error messages come from the database and could hold escape sequences (colors, hyperlinks, clipboard writes, screen clears) or other control characters. The app shows them as visible symbols (`␛`, `␇`, …) instead of passing them to the terminal, and drops any escape sequence other than its own colors from the screen before it is drawn.
 
 ## Tested against a real server
 

@@ -11,6 +11,7 @@ import (
 	"github.com/theduman/sqldiode/internal/query"
 	"github.com/theduman/sqldiode/internal/readonly"
 	"github.com/theduman/sqldiode/internal/tuikit/style"
+	"github.com/theduman/sqldiode/internal/tuikit/termtext"
 	"github.com/theduman/sqldiode/internal/tuikit/textinput"
 )
 
@@ -212,7 +213,7 @@ func (m *Model) updateComp(b *Buffer, force bool) {
 		if col, ok := b.Info.Column(valueColumn(string(text[:start]))); ok && len(col.EnumValues) > 0 {
 			valueCtx = true
 			for _, v := range col.EnumValues {
-				items = append(items, compItem{text: query.Literal(v, false), label: query.Literal(v, false), detail: col.Name, kind: 'v'})
+				items = append(items, compItem{text: query.Literal(v, false), label: termtext.Line(query.Literal(v, false)), detail: termtext.Line(col.Name), kind: 'v'})
 			}
 		}
 	}
@@ -229,7 +230,7 @@ func (m *Model) updateComp(b *Buffer, force bool) {
 				} else if _, ok := b.Info.FK(c.Name); ok {
 					detail += " · FK"
 				}
-				items = append(items, compItem{text: query.Ident(c.Name), label: c.Name, detail: detail, kind: 'c'})
+				items = append(items, compItem{text: query.Ident(c.Name), label: termtext.Line(c.Name), detail: termtext.Line(detail), kind: 'c'})
 			}
 		}
 		kws := whereKeywords

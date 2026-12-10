@@ -15,6 +15,7 @@ import (
 	"github.com/theduman/sqldiode/internal/tuikit/keys"
 	"github.com/theduman/sqldiode/internal/tuikit/picker"
 	"github.com/theduman/sqldiode/internal/tuikit/style"
+	"github.com/theduman/sqldiode/internal/tuikit/termtext"
 )
 
 type lipglossStyle = lipgloss.Style
@@ -75,6 +76,12 @@ func (m *Model) render() string {
 	if m.width < 20 || m.height < 8 {
 		return "window too small"
 	}
+	// Database text is made visible where it enters the UI (termtext.Line /
+	// Block); Frame drops any escape sequence that still slipped through.
+	return termtext.Frame(m.compose())
+}
+
+func (m *Model) compose() string {
 	var lines []string
 	lines = append(lines, m.renderTitle())
 	tabs, _ := m.renderTabs()
@@ -144,7 +151,7 @@ func (m *Model) renderTitle() string {
 		if info.RWUser() {
 			badges = append(badges, style.Warn.Render(" ⚠ RW user "))
 		}
-		badges = append(badges, style.Dim.Render("MySQL "+info.Version))
+		badges = append(badges, style.Dim.Render("MySQL "+termtext.Line(info.Version)))
 	}
 	right := strings.Join(badges, " ") + " "
 	gap := m.width - ansi.StringWidth(left) - ansi.StringWidth(right)
@@ -259,7 +266,7 @@ func (m *Model) renderMain() []string {
 	}
 	p := m.gridParams(b)
 	if b.Err != nil {
-		p.EmptyMessage = b.Err.Error()
+		p.EmptyMessage = termtext.Line(b.Err.Error())
 	}
 	lines = append(lines, strings.Split(grid.Render(p), "\n")...)
 	return lines

@@ -4,6 +4,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Security: text from the database can no longer steer the terminal. The record view, column info, DDL, error messages, table and column names and the server version passed escape sequences (hyperlinks, colors, bells) through; the table view missed BEL and C1 controls. All of them are now shown as visible symbols (`␛`, `␇`, …), and the screen drops any escape sequence other than the app's own colors before it is drawn.
 - Fixed: when a page or a new filter failed to load, the previous rows stayed on screen (and could be copied) under the new page number or WHERE. They are now cleared and the error is shown.
 - Fixed: renaming a connection moved its saved password before writing the file. If writing failed, the connection kept its old name while the password sat under the new one. Now the password is copied first and the old entry removed only after the file is saved.
 - Fixed: testing a connection in the form (`ctrl+t`) with an empty port tried port 0 and failed, while the saved connection worked. The test now uses the same defaults as saving (port 3306, TLS `preferred`, `~/` expanded in the CA file).
