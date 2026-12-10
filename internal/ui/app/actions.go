@@ -230,14 +230,21 @@ func (m *Model) do(action string, count int) tea.Cmd {
 			}
 			cond = query.Ident(col) + " = " + query.Literal(v.S, numeric)
 		}
+		// A typed condition is always kept in parentheses: it may hold OR,
+		// ||, XOR, … that AND would otherwise bind to only its last part.
 		where := cond
-		if b.Where != "" {
+		switch b.Where {
+		case "":
+		case b.quickWhere:
+			where = b.Where + " AND " + cond
+		default:
 			where = "(" + b.Where + ") AND " + cond
-			if !strings.ContainsAny(b.Where, "()") && !strings.Contains(strings.ToUpper(b.Where), " OR ") {
-				where = b.Where + " AND " + cond
-			}
 		}
-		return tea.Batch(m.applyWhere(b, where), m.setMsg("WHERE: "+where, false))
+		cmd := m.applyWhere(b, where)
+		if b.Where == where {
+			b.quickWhere = where
+		}
+		return tea.Batch(cmd, m.setMsg("WHERE: "+where, false))
 	case "fk.follow":
 		return m.followFK(b)
 	case "col.info":

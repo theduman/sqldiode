@@ -379,6 +379,27 @@ func TestSortAndQuickFilter(t *testing.T) {
 	}
 }
 
+// A typed condition keeps its meaning: the quick filter's AND must not bind
+// to only the last part of an OR, however the OR is written.
+func TestQuickFilterKeepsTypedCondition(t *testing.T) {
+	for _, typed := range []string{"status = 'paid' OR\nid > 10", "status = 'paid' || id > 10", "id = 1"} {
+		h := newHarness(t)
+		h.run(h.m.openTable("fake", "shop", "orders", false, ""))
+		b := h.m.curBuf()
+		h.run(h.m.applyWhere(b, typed))
+		h.keys("0", "=")
+		want := "(" + typed + ") AND id = 1"
+		if b.Where != want {
+			t.Fatalf("typed %q: got %q, want %q", typed, b.Where, want)
+		}
+		// further quick filters extend the AND chain without new parentheses
+		h.keys("l", "=")
+		if want += " AND user_id = 1"; b.Where != want {
+			t.Fatalf("typed %q, second quick filter: got %q, want %q", typed, b.Where, want)
+		}
+	}
+}
+
 func TestWhereOrderFieldsWithCompletion(t *testing.T) {
 	h := newHarness(t)
 	h.run(h.m.openTable("fake", "shop", "orders", false, ""))

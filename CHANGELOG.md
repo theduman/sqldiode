@@ -4,6 +4,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Fixed: the quick filter (`=`) keeps a typed `WHERE` in parentheses, so an `OR` written across lines or as `||` no longer binds the new `AND` to only its last part. Quick filters added one after another still form a flat `AND` chain.
 - A spinner turns while a query runs, in the tab, in the status bar next to the running time (`⠹ 2.3s · esc: cancel`) and on an empty page while it loads; the sidebar's `loading…` lines spin too. It only redraws while something runs.
 - `ctrl+d` / `ctrl+u` in the table and the sidebar now scroll the view by half a screen together with the cursor, like Vim. Before, only the cursor moved and the view followed one line at a time once the cursor reached the edge.
 - `␣b` then a digit goes straight to that buffer (`␣b3`: buffer 3), like a leader-key buffer jump in Neovim. The buffer list shows the hint; once a search is typed, digits are part of it.

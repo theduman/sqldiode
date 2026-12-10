@@ -38,6 +38,9 @@ type Buffer struct {
 	Info    *schema.TableInfo
 	Where   string // applied WHERE condition (typed)
 	OrderBy string // applied ORDER BY list (typed)
+	// quickWhere is the WHERE the last quick filter built: an AND chain, so
+	// the next quick filter can extend it without parentheses.
+	quickWhere string
 
 	Offset int
 	Limit  int
