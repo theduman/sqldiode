@@ -2,6 +2,8 @@ package app
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -207,6 +209,14 @@ func TestConnFormTest(t *testing.T) {
 	}
 	if last := h.dialed[len(h.dialed)-1]; last.Name != "new" || last.Password != "s3cret" {
 		t.Fatalf("test must use the typed values: %+v", last)
+	}
+	// the test dials what saving would store: defaults filled in, ~ expanded
+	f.fields[ffPort].in.SetValue("")
+	f.fields[ffCAFile].in.SetValue("~/ca.pem")
+	h.keys("ctrl+t")
+	home, _ := os.UserHomeDir()
+	if last := h.dialed[len(h.dialed)-1]; last.Port != 3306 || last.TLS != config.TLSPreferred || last.CAFile != filepath.Join(home, "ca.pem") {
+		t.Fatalf("test must dial the normalized connection: %+v", last)
 	}
 	if s := h.screen(); !strings.Contains(s, "✓ "+"connected: MySQL 8.4.0") {
 		t.Fatalf("screen:\n%s", s)

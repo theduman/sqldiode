@@ -203,7 +203,11 @@ func (f *connForm) dialConn() (config.Connection, error) {
 	if c.Password == "" && f.orig != "" {
 		c.Name = f.orig // the saved password is stored under the old name
 	}
-	return c, config.Check([]config.Connection{c})
+	// Check fills in defaults (port, TLS, ~ in caFile) in the slice: return
+	// that copy, so the test dials what saving would store.
+	conns := []config.Connection{c}
+	err = config.Check(conns)
+	return conns[0], err
 }
 
 // testConn connects with the form's current values without saving them.
