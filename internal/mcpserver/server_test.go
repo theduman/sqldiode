@@ -229,6 +229,8 @@ func TestQueryStaysInTheDatabase(t *testing.T) {
 		"SELECT INFO FROM performance_schema.processlist",
 		"SELECT mysql.id FROM orders mysql", // alias named like a database: refused too
 		"SHOW CREATE TABLE `" + env2.Schema + "`.`users`",
+		"SHOW GRANTS",
+		"show\n  grants for current_user()",
 	} {
 		if e := c.call("query", map[string]any{"connection": conn, "sql": sql}, &q); !strings.Contains(e, "is limited to database") {
 			t.Errorf("must be refused: %s → %q %+v", sql, e, q.Rows)
@@ -239,6 +241,9 @@ func TestQueryStaysInTheDatabase(t *testing.T) {
 	}
 
 	// a connection without a database is not limited
+	if e := c.call("query", map[string]any{"connection": "all", "sql": "SHOW GRANTS"}, &q); e != "" || len(q.Rows) == 0 {
+		t.Fatalf("SHOW GRANTS unscoped: %q %+v", e, q.Rows)
+	}
 	if e := c.call("query", map[string]any{"connection": "all", "sql": "SELECT COUNT(*) AS n FROM " + env2.Schema + ".users"}, &q); e != "" || *q.Rows[0][0] != "200" {
 		t.Fatalf("unscoped: %q %+v", e, q.Rows)
 	}

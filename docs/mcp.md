@@ -69,7 +69,10 @@ Or answer *Yes, and don't ask again* the first time each tool is used.
 - `query` returns 100 rows by default and at most 1000 (`max_rows`), and about 100 KB of values (about what an MCP client accepts as one result). When there is more, the result says `truncated: true` with `truncated_reason` `rows` or `size`, and the rest of the statement is stopped on the server instead of being read. The limits apply while rows are read, so a table with large `TEXT` / `BLOB` columns does not fill the memory first.
 - Each call stops after 30 seconds (`-timeout`); the statement is stopped on the server with `KILL QUERY`. The server also stops any `SELECT` after the same time by itself (`max_execution_time`), in case the `KILL QUERY` does not get through.
 - Values longer than 2000 characters are cut, with a note of their full size in bytes.
-- A connection with a `database` stays inside it in every tool. `query` refuses any `other_db.table` name, including `mysql`, `information_schema`, `performance_schema` and `sys`, and `USE` is refused. An alias with the same name as a database is refused too; use another alias. A connection without a `database` reads everything its MySQL user can.
+- A connection with a `database` stays inside it in every tool. `query` refuses any `other_db.table` name, including `mysql`, `information_schema`, `performance_schema` and `sys`, and `USE` is refused. An alias with the same name as a database is refused too; use another alias. `SHOW GRANTS` is refused, since it names other databases. A connection without a `database` reads everything its MySQL user can.
+
+!!! note "The database scope is not an access control"
+    It keeps the agent from wandering into other databases by mistake. A view or a stored function in the database can still return rows of another one: with `SQL SECURITY DEFINER` it runs with its creator's privileges, even when the connection's MySQL user has no access to the other database. To really keep data out of reach, use a MySQL user that can read only that database, and check its `DEFINER` views and functions.
 
 !!! warning "Your data goes to the model provider"
     Everything the agent reads is sent to the company that runs the model. Expose only connections whose data may leave your machine, and prefer a connection limited to one database.

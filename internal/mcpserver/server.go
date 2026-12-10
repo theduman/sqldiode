@@ -128,7 +128,7 @@ func (s *Server) MCP() *mcp.Server {
 			fmt.Sprintf("At most max_rows rows are returned (default %d, up to %d) and about %d KB of values; ", defaultRows, maxRows, maxBytes/1000) +
 			"truncated=true means more rows exist (truncated_reason says which limit), so add a WHERE/LIMIT or select fewer columns. " +
 			"Unqualified table names refer to the connection's database, if it has one; " +
-			"a connection with a database cannot read any other database.",
+			"a connection with a database cannot name any other database, and SHOW GRANTS is refused there.",
 		Annotations: ro,
 	}, s.query)
 	return srv
@@ -386,10 +386,18 @@ var systemSchemas = []string{"mysql", "sys", "information_schema", "performance_
 // checkScope keeps a connection that is limited to one database inside it:
 // any dotted name whose first part is another database is refused.
 // Unqualified names always resolve to the connection's database (USE is
-// rejected by the guard). An alias named like a database is refused too.
+// rejected by the guard). An alias named like a database is refused too,
+// and SHOW GRANTS, which lists the user's other databases.
+//
+// It only looks at names in the query: a view or stored function in the
+// database can still read another one. It guards against mistakes; access
+// control is the MySQL user's privileges.
 func checkScope(ctx context.Context, db *readonly.DB, c config.Connection, sql string) error {
 	if c.Database == "" {
 		return nil
+	}
+	if w := strings.Fields(strings.ToUpper(sql)); len(w) >= 2 && w[0] == "SHOW" && w[1] == "GRANTS" {
+		return fmt.Errorf("connection %q is limited to database %q; SHOW GRANTS lists other databases and is not available", c.Name, c.Database)
 	}
 	quals, err := readonly.Qualifiers(sql)
 	if err != nil || len(quals) == 0 {

@@ -24,7 +24,7 @@ connections:
 | `host` | yes | Server host name or IP. |
 | `port` | no | Default `3306`. |
 | `user` | yes | MySQL user. A user with only `SELECT` is the strongest setup, but not required. |
-| `database` | no | Limits the connection to one database: only its tables are listed, and through MCP no other database can be read. Empty: every database the user can see. |
+| `database` | no | Limits the connection to one database: only its tables are listed, and through MCP queries cannot name another database. This is not an access control: views and functions can still read other databases (see [Security](security.md)). Empty: every database the user can see. |
 | `tls` | no | `preferred` (default): encrypted when the server offers TLS, the certificate is not checked, like the `mysql` client. `verify`: the certificate and host name are checked; needs a certificate signed by a known CA (or `caFile`) that names the host. `verify-ca`: the certificate is checked against `caFile`, the host name is not (like `mysql --ssl-mode=VERIFY_CA`). `off`: no TLS. |
 | `caFile` | for `verify-ca` | CA certificate (PEM). Required for `verify-ca`; optional for `verify`, e.g. for cloud databases with their own CA. |
 | `mcp` | no | `true`: AI agents can read this connection through `sqldiode mcp`. Default `false`. |
