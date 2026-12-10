@@ -40,17 +40,15 @@ func DeletePassword(connName string) error {
 	return err
 }
 
-// RenamePassword moves a stored password to a new connection name.
-func RenamePassword(oldName, newName string) error {
+// CopyPassword stores the password of oldName under newName too. With no
+// password under oldName, newName ends up with none either.
+func CopyPassword(oldName, newName string) error {
 	pw, err := keyring.Get(AppName, oldName)
 	if errors.Is(err, keyring.ErrNotFound) {
-		return nil
+		return DeletePassword(newName)
 	}
 	if err != nil {
 		return err
 	}
-	if err := keyring.Set(AppName, newName, pw); err != nil {
-		return err
-	}
-	return keyring.Delete(AppName, oldName)
+	return keyring.Set(AppName, newName, pw)
 }

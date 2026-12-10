@@ -144,9 +144,13 @@ type harness struct {
 type fakeStore struct {
 	saved     []config.Connection
 	passwords map[string]string
+	saveErr   error // returned by Save when set
 }
 
 func (s *fakeStore) Save(c []config.Connection) error {
+	if s.saveErr != nil {
+		return s.saveErr
+	}
 	if err := config.Check(c); err != nil {
 		return err
 	}
@@ -155,10 +159,11 @@ func (s *fakeStore) Save(c []config.Connection) error {
 }
 func (s *fakeStore) SetPassword(n, pw string) error { s.passwords[n] = pw; return nil }
 func (s *fakeStore) DeletePassword(n string) error  { delete(s.passwords, n); return nil }
-func (s *fakeStore) RenamePassword(o, n string) error {
+func (s *fakeStore) CopyPassword(o, n string) error {
 	if pw, ok := s.passwords[o]; ok {
 		s.passwords[n] = pw
-		delete(s.passwords, o)
+	} else {
+		delete(s.passwords, n)
 	}
 	return nil
 }

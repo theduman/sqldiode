@@ -4,6 +4,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Fixed: renaming a connection moved its saved password before writing the file. If writing failed, the connection kept its old name while the password sat under the new one. Now the password is copied first and the old entry removed only after the file is saved.
 - Fixed: testing a connection in the form (`ctrl+t`) with an empty port tried port 0 and failed, while the saved connection worked. The test now uses the same defaults as saving (port 3306, TLS `preferred`, `~/` expanded in the CA file).
 - Fixed: the quick filter (`=`) keeps a typed `WHERE` in parentheses, so an `OR` written across lines or as `||` no longer binds the new `AND` to only its last part. Quick filters added one after another still form a flat `AND` chain.
 - A spinner turns while a query runs, in the tab, in the status bar next to the running time (`⠹ 2.3s · esc: cancel`) and on an empty page while it loads; the sidebar's `loading…` lines spin too. It only redraws while something runs.

@@ -22,7 +22,7 @@ import (
 type ConnStore interface {
 	Save(conns []config.Connection) error
 	SetPassword(name, pw string) error
-	RenamePassword(oldName, newName string) error
+	CopyPassword(oldName, newName string) error
 	DeletePassword(name string) error
 }
 
@@ -33,7 +33,7 @@ type fileStore string
 
 func (s fileStore) Save(conns []config.Connection) error { return config.Save(string(s), conns) }
 func (fileStore) SetPassword(name, pw string) error      { return config.SetPassword(name, pw) }
-func (fileStore) RenamePassword(o, n string) error       { return config.RenamePassword(o, n) }
+func (fileStore) CopyPassword(o, n string) error         { return config.CopyPassword(o, n) }
 func (fileStore) DeletePassword(name string) error       { return config.DeletePassword(name) }
 
 // ---------------------------------------------------------------- form model
@@ -312,29 +312,42 @@ func (m *Model) saveForm(f *connForm) tea.Cmd {
 		f.err = err.Error()
 		return nil
 	}
+	// A renamed connection gets its password under the new name first; the
+	// old entry is removed only once the file is saved, so a failed save
+	// leaves the old connection with its password.
 	st := m.opts.Store
-	if f.orig != "" && f.orig != c.Name {
-		if err := st.RenamePassword(f.orig, c.Name); err != nil {
-			f.err = "cannot move the saved password: " + err.Error()
-			return nil
-		}
-	}
-	if pw != "" {
+	renamed := f.orig != "" && f.orig != c.Name
+	switch {
+	case pw != "":
 		if err := st.SetPassword(c.Name, pw); err != nil {
 			f.err = "cannot save the password: " + err.Error()
 			return nil
 		}
+	case renamed:
+		if err := st.CopyPassword(f.orig, c.Name); err != nil {
+			f.err = "cannot move the saved password: " + err.Error()
+			return nil
+		}
 	}
 	if err := st.Save(conns); err != nil {
+		if renamed {
+			_ = st.DeletePassword(c.Name)
+		}
 		f.err = "cannot save: " + err.Error()
 		return nil
+	}
+	msg, msgErr := "saved: "+c.Name, false
+	if renamed {
+		if err := st.DeletePassword(f.orig); err != nil {
+			msg, msgErr = "saved: "+c.Name+"; cannot remove the old password entry: "+err.Error(), true
+		}
 	}
 	m.opts.Conns = conns
 	m.popup = nil
 	if f.orig != "" {
 		m.dropConn(f.orig)
 	}
-	return tea.Batch(m.setMsg("saved: "+c.Name, false), m.connect(c.Name))
+	return tea.Batch(m.setMsg(msg, msgErr), m.connect(c.Name))
 }
 
 // dropConn disconnects and forgets everything loaded for a connection

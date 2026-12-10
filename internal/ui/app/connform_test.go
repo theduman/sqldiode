@@ -257,3 +257,28 @@ func TestConnDelete(t *testing.T) {
 		t.Fatalf("no connections left: want the new-connection form, got %T", h.m.popup)
 	}
 }
+
+// A rename whose file save fails must leave the old connection with its
+// password and put nothing under the new name.
+func TestConnFormRenameSaveFails(t *testing.T) {
+	h := newHarness(t)
+	h.store.passwords["fake"] = "old"
+	h.store.saveErr = errors.New("disk full")
+	h.keys("space", "c", "ctrl+e")
+	f := h.m.popup.(*connForm)
+	f.fields[ffName].in.SetValue("local")
+	h.keys("enter")
+	if h.m.popup != f || !strings.Contains(f.err, "disk full") {
+		t.Fatalf("failed save must keep the form open with the error: err=%q", f.err)
+	}
+	if h.store.passwords["fake"] != "old" || len(h.store.passwords) != 1 {
+		t.Fatalf("password must stay under the old name only: %v", h.store.passwords)
+	}
+
+	// a later successful save moves it
+	h.store.saveErr = nil
+	h.keys("enter")
+	if h.m.popup != nil || h.store.passwords["local"] != "old" || len(h.store.passwords) != 1 {
+		t.Fatalf("rename: err=%q passwords=%v", f.err, h.store.passwords)
+	}
+}
