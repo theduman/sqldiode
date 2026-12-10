@@ -59,10 +59,10 @@ var (
 	Fg, FgDim, FgMuted                               color.Color
 	Accent, Green, Yellow, Red, Purple, Cyan, Border color.Color
 
-	Base, Dim, Muted, Bold, AccentS, Title, Header, Null lipgloss.Style
-	Warn, Danger, ErrorText, OK, Match, SearchHit        lipgloss.Style
-	SelRow, Cursor, TabOn, TabOff, Status, Mode          lipgloss.Style
-	Popup, Button, Field, FieldOn                        lipgloss.Style
+	Base, Dim, Muted, Bold, AccentS, Title, Header, Null    lipgloss.Style
+	Warn, Danger, ErrorText, WarnText, OK, Match, SearchHit lipgloss.Style
+	SelRow, Cursor, TabOn, TabOff, Status, Mode             lipgloss.Style
+	Popup, Button, Field, FieldOn                           lipgloss.Style
 )
 
 var dark, noColor = true, false
@@ -116,6 +116,7 @@ func build() {
 	Warn = lipgloss.NewStyle().Foreground(Bg).Background(Yellow).Bold(true)
 	Danger = lipgloss.NewStyle().Foreground(Bg).Background(Red).Bold(true)
 	ErrorText = lipgloss.NewStyle().Foreground(Red)
+	WarnText = lipgloss.NewStyle().Foreground(Yellow)
 	OK = lipgloss.NewStyle().Foreground(Green)
 	Match = lipgloss.NewStyle().Foreground(Yellow).Bold(true)
 	SearchHit = lipgloss.NewStyle().Foreground(Bg).Background(Yellow)

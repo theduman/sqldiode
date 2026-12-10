@@ -282,3 +282,70 @@ func TestConnFormRenameSaveFails(t *testing.T) {
 		t.Fatalf("rename: err=%q passwords=%v", f.err, h.store.passwords)
 	}
 }
+
+// An edited connection whose host, port or user changed must not send its
+// saved password to the new target: without a new one it has none.
+func TestConnFormNewTargetDropsPassword(t *testing.T) {
+	edit := func(h *harness) *connForm {
+		h.keys("space", "c", "ctrl+e")
+		return h.m.popup.(*connForm)
+	}
+	const warn = "host, port or user changed: the saved password is not used"
+
+	// only TLS changed: the saved password is used
+	h := newHarness(t)
+	h.store.passwords["fake"] = "old"
+	f := edit(h)
+	f.fields[ffTLS].in.SetValue(string(config.TLSVerify))
+	h.keys("ctrl+t")
+	if last := h.dialed[len(h.dialed)-1]; last.NoSavedPassword || last.Name != "fake" {
+		t.Fatalf("same target must use the saved password: %+v", last)
+	}
+
+	for _, change := range []struct {
+		field int
+		value string
+	}{{ffHost, "other.example.com"}, {ffPort, "3307"}, {ffUser, "admin"}} {
+		h := newHarness(t)
+		h.store.passwords["fake"] = "old"
+		f := edit(h)
+		f.fields[change.field].in.SetValue(change.value)
+		if s := h.screen(); !strings.Contains(s, warn) {
+			t.Fatalf("field %d changed: the form must say the password is not used:\n%s", change.field, s)
+		}
+		h.keys("ctrl+t")
+		if last := h.dialed[len(h.dialed)-1]; !last.NoSavedPassword || last.Password != "" {
+			t.Fatalf("field %d changed: test must not use the saved password: %+v", change.field, last)
+		}
+		h.keys("enter")
+		if h.m.popup != nil || len(h.store.passwords) != 0 {
+			t.Fatalf("field %d changed: saving must drop the old password: err=%q %v", change.field, f.err, h.store.passwords)
+		}
+	}
+
+	// a new password for the new target is saved, and no warning shows
+	h = newHarness(t)
+	h.store.passwords["fake"] = "old"
+	f = edit(h)
+	f.fields[ffHost].in.SetValue("other.example.com")
+	f.fields[ffPassword].in.SetValue("new")
+	if s := h.screen(); strings.Contains(s, warn) {
+		t.Fatalf("a typed password must not warn:\n%s", s)
+	}
+	h.keys("enter")
+	if h.store.passwords["fake"] != "new" {
+		t.Fatalf("new password: %v", h.store.passwords)
+	}
+
+	// renamed and moved: neither name keeps a password
+	h = newHarness(t)
+	h.store.passwords["fake"] = "old"
+	h.store.passwords["prod"] = "stale"
+	f = edit(h)
+	f.fields[ffName].in.SetValue("prod")
+	f.fields[ffHost].in.SetValue("other.example.com")
+	h.keys("enter")
+	if h.m.popup != nil || len(h.store.passwords) != 0 {
+		t.Fatalf("rename + new target: err=%q %v", f.err, h.store.passwords)
+	}
+}

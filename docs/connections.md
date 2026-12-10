@@ -35,7 +35,7 @@ connections:
 sqldiode passwd prod-replica     # asks for the password and saves it to the OS keyring
 ```
 
-In the connection form the password field saves to the keyring too; leaving it empty keeps the saved one.
+In the connection form the password field saves to the keyring too; leaving it empty keeps the saved one. If you change the host, port or user, the saved password is not sent to the new target: type it again (empty means no password). The form says so. Saved passwords are stored by connection name, so two config files (`-config`) with a connection of the same name share one.
 
 ## Managing connections in the app
 
