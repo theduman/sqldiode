@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/theduman/sqldiode/internal/tuikit/spin"
 	"image/color"
@@ -29,6 +30,7 @@ type fakeSource struct {
 	twoSchemas bool          // Tables also returns crm.leads
 	block      bool          // Select/Count wait until their context is cancelled
 	stopped    chan struct{} // receives one value per cancelled blocking call
+	selectErr  error         // returned by Select when set
 }
 
 func (f *fakeSource) wait(ctx context.Context) error {
@@ -86,6 +88,9 @@ func (f *fakeSource) TableInfo(_ context.Context, _, t string) (*schema.TableInf
 func (f *fakeSource) Select(ctx context.Context, q query.Select) (*readonly.Result, error) {
 	if f.block {
 		return nil, f.wait(ctx)
+	}
+	if f.selectErr != nil {
+		return nil, f.selectErr
 	}
 	f.selects = append(f.selects, q)
 	total := 250
@@ -1036,5 +1041,27 @@ func TestSpinnerWhileQueryRuns(t *testing.T) {
 	}
 	if s := h.screen(); strings.Contains(s, "esc: cancel") || strings.Contains(s, f) {
 		t.Fatalf("spinner left on screen:\n%s", s)
+	}
+}
+
+// A page or filter that fails to load must not leave the previous rows on
+// screen (and copyable) under the new offset or WHERE.
+func TestFailedLoadDropsOldRows(t *testing.T) {
+	h := newHarness(t)
+	h.m.openTable("fake", "shop", "orders", false, "")
+	h.run(h.m.loadBuffer(h.m.curBuf(), placeFirst))
+	b := h.m.curBuf()
+	h.src.selectErr = errors.New("lost connection")
+	h.keys("ctrl+f")
+	if b.Offset != 100 || len(b.Rows) != 0 || len(b.Raw) != 0 {
+		t.Fatalf("failed page: offset=%d rows=%d raw=%d", b.Offset, len(b.Rows), len(b.Raw))
+	}
+	h.clip = ""
+	h.keys("y", "y")
+	if h.clip != "" {
+		t.Fatalf("a row of the old page was copied: %q", h.clip)
+	}
+	if s := h.screen(); !strings.Contains(s, "lost connection") {
+		t.Fatalf("the error must be shown:\n%s", s)
 	}
 }

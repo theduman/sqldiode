@@ -377,7 +377,10 @@ var numericTypes = map[string]bool{
 func (m *Model) applyLoaded(b *Buffer, msg loadedMsg) {
 	b.Loading = false
 	if msg.err != nil {
+		// The page or filter changed before the query ran: the previous rows
+		// must not stay on screen, or be copied, under the new state.
 		b.Err = msg.err
+		b.Rows, b.Raw, b.CurRow = nil, nil, 0
 		return
 	}
 	b.Info = msg.info
