@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/theduman/sqldiode/internal/config"
 	"github.com/theduman/sqldiode/internal/tuikit/spin"
 	"image/color"
 	"regexp"
@@ -143,6 +144,12 @@ func (m *Model) renderTitle() string {
 		info := src.ServerInfo()
 		c := src.Conn()
 		switch {
+		case info.TLSCipher != "" && (c.TLS == config.TLSVerify || c.TLS == config.TLSVerifyCA):
+			badges = append(badges, style.OK.Render("TLS ✓"))
+		case info.TLSCipher != "" && !c.IsLoopback():
+			// encrypted, but the certificate was not checked (preferred):
+			// anyone in between could have answered
+			badges = append(badges, style.Warn.Render(" TLS (unverified) "))
 		case info.TLSCipher != "":
 			badges = append(badges, style.OK.Render("TLS"))
 		case !c.IsLoopback():

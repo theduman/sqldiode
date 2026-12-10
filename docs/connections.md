@@ -66,4 +66,4 @@ To check a server that uses the auto-generated certificate, use `verify-ca` with
 
 ## Status badges
 
-The title bar warns about risky setups: no TLS to a remote server, or a user that has write privileges (`⚠ RW user`). The app stays read-only either way; the badge tells you that the protection comes from sqldiode, not from the user's privileges.
+The title bar shows how the connection is protected: `TLS ✓` when the certificate was checked (`verify`, `verify-ca`), a yellow `TLS (unverified)` for an encrypted connection to a remote server whose certificate was not checked (`preferred`: anyone in between could have answered), and `⚠ no TLS` for an unencrypted one. It also warns about a user that has write privileges (`⚠ RW user`). The app stays read-only either way; that badge tells you that the protection comes from sqldiode, not from the user's privileges.

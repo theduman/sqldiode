@@ -107,3 +107,51 @@ func TestDatabaseTextCannotSteerTheTerminal(t *testing.T) {
 	h.keys("g", "d")
 	checkScreen(t, "DDL", h.m.render())
 }
+
+// tlsSource is a fake connection with given settings and TLS state.
+type tlsSource struct {
+	fakeSource
+	conn   config.Connection
+	cipher string
+}
+
+func (s *tlsSource) Conn() config.Connection { return s.conn }
+func (s *tlsSource) ServerInfo() readonly.Info {
+	return readonly.Info{Version: "8.4.0", Major: 8, TLSCipher: s.cipher}
+}
+
+// The title bar tells a checked certificate from an unchecked one.
+func TestTLSBadge(t *testing.T) {
+	for _, tc := range []struct {
+		host   string
+		mode   config.TLSMode
+		cipher string
+		want   string
+	}{
+		{"db.example.com", config.TLSVerify, "TLS_AES", "TLS ✓"},
+		{"db.example.com", config.TLSVerifyCA, "TLS_AES", "TLS ✓"},
+		{"db.example.com", config.TLSPreferred, "TLS_AES", "TLS (unverified)"},
+		{"127.0.0.1", config.TLSPreferred, "TLS_AES", "TLS"},
+		{"db.example.com", config.TLSPreferred, "", "⚠ no TLS"},
+		{"127.0.0.1", config.TLSOff, "", ""},
+	} {
+		c := config.Connection{Name: "fake", Host: tc.host, Port: 3306, User: "root", TLS: tc.mode}
+		src := &tlsSource{conn: c, cipher: tc.cipher}
+		h := &harness{t: t, now: time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC), store: &fakeStore{passwords: map[string]string{}}}
+		h.m = New(Options{
+			Conns: []config.Connection{c}, InitialConn: "fake",
+			Connect: func(context.Context, config.Connection) (Source, error) { return src, nil },
+			Store:   h.store, Now: func() time.Time { return h.now },
+		})
+		spinTick = func() tea.Cmd { return nil } // the test clock stands still
+		h.send(tea.WindowSizeMsg{Width: 140, Height: 30})
+		h.run(h.m.Init())
+		title := strings.Split(h.screen(), "\n")[0]
+		// the badges sit between the connection name and the server version
+		got := title[strings.Index(title, "fake")+len("fake") : strings.Index(title, "MySQL 8.4.0")]
+		got = strings.TrimSpace(got)
+		if got != tc.want {
+			t.Errorf("%s %s cipher=%q: badge %q, want %q (title %q)", tc.host, tc.mode, tc.cipher, got, tc.want, title)
+		}
+	}
+}

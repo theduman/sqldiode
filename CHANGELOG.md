@@ -4,6 +4,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- The title bar tells a checked certificate from an unchecked one: `TLS ✓` with `verify` / `verify-ca`, a yellow `TLS (unverified)` for a remote connection with `preferred` (encrypted, certificate not checked). Before, both showed the same green `TLS`. The default stays `preferred`.
 - MCP: a connection with a `database` refuses `SHOW GRANTS`, which lists the user's other databases. The docs no longer call the database scope an isolation: a view or stored function in the database can return rows of another one (with `SQL SECURITY DEFINER`, even when the MySQL user has no access to it). Use a MySQL user that can read only that database to keep data out of reach.
 - MCP: `query` keeps at most 8 KB of a value and about 100 KB of values in total while it reads, and says `truncated_reason: "size"` when it stopped for size (`"rows"` for `max_rows`). Before, every value was read whole into memory (up to 1000 rows of large `TEXT` / `BLOB`) and only cut to 2000 characters afterwards. A cut value now notes its full size in bytes.
 - Fixed: cancelling a query (`esc`, or an MCP timeout) while four queries ran on the same connection took 5 seconds and left the statement running on the server, because `KILL QUERY` waited for a free pooled connection. It now has a connection of its own.
