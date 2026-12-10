@@ -38,7 +38,7 @@ staticcheck ./...        # honnef.co/go/tools/cmd/staticcheck
 govulncheck ./...        # golang.org/x/vuln/cmd/govulncheck
 ```
 
-Database tests need a local MySQL 8.4 on `127.0.0.1:3306` with a passwordless `root` (they skip when it is not reachable):
+Database tests need a local MySQL 8.4 on `127.0.0.1:3306` with a passwordless `root` (they skip when it is not reachable; with `SQLDIODE_REQUIRE_DB=1`, as in CI, they fail instead):
 
 ```sh
 docker run -d --name mysql -p 127.0.0.1:3306:3306 -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4

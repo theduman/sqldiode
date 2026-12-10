@@ -29,6 +29,8 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test -race -count=1 ./...
+        env:
+          SQLDIODE_REQUIRE_DB: "1" # fail instead of skipping when MySQL is not reachable
 
   build:
     name: build and unit tests (windows-latest)

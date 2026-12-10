@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -73,6 +74,9 @@ func New(t testing.TB) *Env {
 	defer cancel()
 	if err := admin.PingContext(ctx); err != nil {
 		admin.Close()
+		if os.Getenv("SQLDIODE_REQUIRE_DB") != "" { // set in CI: a skip must not pass as green
+			t.Fatalf("local MySQL (127.0.0.1:3306) is not reachable and SQLDIODE_REQUIRE_DB is set: %v", err)
+		}
 		t.Skipf("SKIPPED: local MySQL (127.0.0.1:3306) is not reachable: %v", err)
 	}
 	suffix := randSuffix()
