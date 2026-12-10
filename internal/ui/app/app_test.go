@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/theduman/sqldiode/internal/tuikit/spin"
 	"image/color"
 	"reflect"
 	"regexp"
@@ -179,6 +180,7 @@ func newHarness(t *testing.T) *harness {
 		Clipboard: func(s string) error { h.clip = s; return nil },
 		Now:       func() time.Time { return h.now },
 	})
+	spinTick = func() tea.Cmd { return nil } // the test clock stands still
 	h.send(tea.WindowSizeMsg{Width: 120, Height: 30})
 	h.run(h.m.Init())
 	return h
@@ -779,7 +781,7 @@ func TestCancelRunningQuery(t *testing.T) {
 	// a page load that never finishes: esc stops it (and the server query)
 	h.src.block = true
 	h.keys("ctrl+f")
-	if !b.Loading || !strings.Contains(h.screen(), "running… esc: cancel") {
+	if !b.Loading || !strings.Contains(h.screen(), "esc: cancel") {
 		t.Fatalf("should be loading:\n%s", h.screen())
 	}
 	h.keys("esc")
@@ -972,5 +974,41 @@ func TestHalfScreenScrollsView(t *testing.T) {
 		if b.CurRow != c.row || b.Top != c.top {
 			t.Fatalf("step %d %s: row=%d top=%d, want row=%d top=%d", i, c.key, b.CurRow, b.Top, c.row, c.top)
 		}
+	}
+}
+
+// While a query runs, a spinner turns in the tab, the status bar and the
+// empty grid, next to the time the query has been running.
+func TestSpinnerWhileQueryRuns(t *testing.T) {
+	h := newHarness(t)
+	ticks := 0
+	spinTick = func() tea.Cmd { ticks++; return nil }
+	h.m.spinning = false // the stub never sends the tick that would clear it
+	h.src.block = true
+	h.keys(":")
+	h.typeText("e orders")
+	h.keys("enter")
+	if ticks != 1 {
+		t.Fatalf("a running query starts the spinner once: %d ticks", ticks)
+	}
+	h.send(spinMsg{})
+	if ticks != 2 {
+		t.Fatalf("the spinner keeps turning while the query runs: %d ticks", ticks)
+	}
+	h.now = h.now.Add(2300 * time.Millisecond)
+	s := h.screen()
+	f := spin.Frame(h.now)
+	for _, want := range []string{" 1 orders " + f + " ", f + " 2.3s · esc: cancel", f + " loading… 2.3s (esc: cancel)"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q:\n%s", want, s)
+		}
+	}
+	h.keys("esc")
+	h.send(spinMsg{})
+	if ticks != 2 {
+		t.Fatalf("the spinner stops with the query: %d ticks", ticks)
+	}
+	if s := h.screen(); strings.Contains(s, "esc: cancel") || strings.Contains(s, f) {
+		t.Fatalf("spinner left on screen:\n%s", s)
 	}
 }

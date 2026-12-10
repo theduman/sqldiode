@@ -50,14 +50,15 @@ type Buffer struct {
 	CurRow, CurCol int
 	Top, Left      int
 
-	Loading  bool
-	Err      error
-	Seq      int
-	Elapsed  time.Duration
-	LastPage bool
-	Total    int64 // -1 unknown
-	Exact    bool  // Total is exact (COUNT or reached the end)
-	place    cursorPlacement
+	Loading   bool
+	Err       error
+	Seq       int
+	Elapsed   time.Duration
+	busySince time.Time // when the running load or count started (zero: none)
+	LastPage  bool
+	Total     int64 // -1 unknown
+	Exact     bool  // Total is exact (COUNT or reached the end)
+	place     cursorPlacement
 
 	// cancel funcs of the running page load / exact count (nil = none)
 	loadCancel, countCancel context.CancelFunc
@@ -133,6 +134,9 @@ func (b *Buffer) newCountCtx() context.Context {
 
 // running reports whether a page load or count of b is in flight.
 func (b *Buffer) running() bool { return b.loadCancel != nil || b.countCancel != nil }
+
+// busy reports whether b waits for anything: a query, or its table info.
+func (b *Buffer) busy() bool { return b.Loading || b.running() }
 
 // cancelQueries stops b's running queries (the server stops them too) and
 // drops their late results. A cancelled page load leaves the grid empty with

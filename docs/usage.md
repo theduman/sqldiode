@@ -13,7 +13,7 @@ Press `?` at any time for every key; the same list is on the [Keys](keys.md) pag
 | Area | What it shows |
 |------|---------------|
 | Title bar | Active connection and database, TLS / RW badges, MySQL version |
-| Tabs | One tab (buffer) per opened table; `●` while a query runs |
+| Tabs | One tab (buffer) per opened table; a spinner (`⠹`) while a query runs |
 | Sidebar | Every open connection as a tree: databases → tables (with estimated rows) → columns (type, PK / FK) |
 | Main area | The rows of the current tab, with the `WHERE` / `ORDER BY` bar above |
 | Status bar | Mode, tab, row range, query time, search term with `[current/total]` |

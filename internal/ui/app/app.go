@@ -5,6 +5,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/theduman/sqldiode/internal/tuikit/spin"
 	"slices"
 	"sort"
 	"strings"
@@ -50,6 +51,7 @@ type Model struct {
 
 	sources    map[string]Source
 	connecting map[string]bool
+	spinning   bool   // a spinner tick is scheduled
 	active     string // active connection name
 	tables     map[string][]schema.Table
 	infos      map[string]*schema.TableInfo // conn\x00schema\x00table
@@ -478,7 +480,43 @@ func (m *Model) closeBuffer(i int) {
 
 // ---------------------------------------------------------------- update
 
+type spinMsg struct{}
+
+// spinTick schedules the next spinner frame. Tests replace it: their clock
+// stands still.
+var spinTick = func() tea.Cmd {
+	return tea.Tick(spin.Interval, func(time.Time) tea.Msg { return spinMsg{} })
+}
+
+// Update handles a message, then keeps the spinner turning while something
+// runs: one tick at a time, none when idle.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if _, ok := msg.(spinMsg); ok {
+		m.spinning = false
+	}
+	model, cmd := m.update(msg)
+	busy := len(m.connecting) > 0
+	now := m.opts.Now()
+	for _, b := range m.buffers {
+		switch {
+		case !b.busy():
+			b.busySince = time.Time{}
+		case b.busySince.IsZero():
+			b.busySince = now
+		}
+		busy = busy || b.busy()
+	}
+	if !busy {
+		busy = m.sideLoading()
+	}
+	if busy && !m.spinning {
+		m.spinning = true
+		cmd = tea.Batch(cmd, spinTick())
+	}
+	return model, cmd
+}
+
+func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height

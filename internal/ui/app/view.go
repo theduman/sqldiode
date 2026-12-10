@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/theduman/sqldiode/internal/tuikit/spin"
 	"image/color"
 	"regexp"
 	"strings"
@@ -162,7 +163,7 @@ func (m *Model) tabLabel(i int) string {
 	b := m.buffers[i]
 	s := fmt.Sprintf(" %d %s ", i+1, b.Title())
 	if b.Loading {
-		s = fmt.Sprintf(" %d %s ● ", i+1, b.Title())
+		s = fmt.Sprintf(" %d %s %s ", i+1, b.Title(), spin.Frame(m.opts.Now()))
 	}
 	return s
 }
@@ -252,7 +253,8 @@ func (m *Model) renderMain() []string {
 		lines = append(lines, "", style.ErrorText.Render(" "+b.Err.Error()))
 		return lines
 	case b.Info == nil && b.Loading:
-		lines = append(lines, "", style.Dim.Render(" loading… (esc: cancel)"))
+		now := m.opts.Now()
+		lines = append(lines, "", style.Dim.Render(" "+spin.Frame(now)+" loading… "+spin.Elapsed(now.Sub(b.busySince))+" (esc: cancel)"))
 		return lines
 	}
 	p := m.gridParams(b)
@@ -267,7 +269,7 @@ func (m *Model) renderDDL(b *Buffer, w, h int) []string {
 	var lines []string
 	lines = append(lines, style.Muted.Render(" "+b.FullName()+" — structure (read-only)"))
 	if b.Loading {
-		return append(lines, style.Dim.Render(" loading…"))
+		return append(lines, style.Dim.Render(" "+spin.Frame(m.opts.Now())+" loading…"))
 	}
 	if b.Err != nil {
 		return append(lines, style.ErrorText.Render(" "+b.Err.Error()))
@@ -364,7 +366,8 @@ func (m *Model) renderStatus() string {
 		}
 		switch {
 		case b.running():
-			parts = append(parts, sep+st.Foreground(style.Yellow).Render("running… esc: cancel"))
+			now := m.opts.Now()
+			parts = append(parts, sep+st.Foreground(style.Yellow).Render(spin.Frame(now)+" "+spin.Elapsed(now.Sub(b.busySince))+" · esc: cancel"))
 		case b.Elapsed > 0:
 			parts = append(parts, sep+st.Foreground(style.FgMuted).Render(fmt.Sprintf("%d ms", b.Elapsed.Milliseconds())))
 		}

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/theduman/sqldiode/internal/tuikit/spin"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -68,10 +69,25 @@ func (m *Model) sideNodes() []node {
 	return out
 }
 
+const loadingNote = "loading…"
+
+// sideLoading reports whether the sidebar shows something still loading.
+func (m *Model) sideLoading() bool {
+	if !m.sideVisible {
+		return false
+	}
+	for _, nd := range m.sideNodes() {
+		if nd.kind == nodeNote && nd.label == loadingNote {
+			return true
+		}
+	}
+	return false
+}
+
 func (m *Model) connNodes(out []node, conn string) []node {
 	tables := m.tables[conn]
 	if tables == nil {
-		return append(out, node{kind: nodeNote, depth: 1, conn: conn, label: "loading…"})
+		return append(out, node{kind: nodeNote, depth: 1, conn: conn, label: loadingNote})
 	}
 	if len(tables) == 0 {
 		return append(out, node{kind: nodeNote, depth: 1, conn: conn, label: "(no tables)"})
@@ -97,7 +113,7 @@ func (m *Model) connNodes(out []node, conn string) []node {
 			}
 			ti := m.infos[infoKey(conn, sc, t.Name)]
 			if ti == nil {
-				out = append(out, node{kind: nodeNote, depth: 3, conn: conn, label: "loading…"})
+				out = append(out, node{kind: nodeNote, depth: 3, conn: conn, label: loadingNote})
 				continue
 			}
 			for _, c := range ti.Columns {
@@ -263,6 +279,9 @@ func (m *Model) renderNode(nd node, w int, sel bool) string {
 		icon = "· "
 	}
 	label := nd.label
+	if nd.kind == nodeNote && label == loadingNote {
+		label = spin.Frame(m.opts.Now()) + " " + label
+	}
 	ls := style.Base
 	switch nd.kind {
 	case nodeConn:
