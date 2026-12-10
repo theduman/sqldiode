@@ -184,8 +184,10 @@ func (m *Model) do(action string, count int) tea.Cmd {
 	case "row.last":
 		b.CurRow = max(len(b.Rows)-1, 0)
 	case "half.down":
+		b.Top += half * n // the view moves with the cursor, like Vim
 		return m.moveRows(b, half*n)
 	case "half.up":
+		b.Top = max(b.Top-half*n, 0)
 		return m.moveRows(b, -half*n)
 	case "page.next":
 		return m.page(b, n)

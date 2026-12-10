@@ -130,6 +130,7 @@ func (m *Model) openBufferPicker() {
 	if len(items) > 1 {
 		p.Move(1) // like <C-^>: preselect the previous buffer
 	}
+	p.Hint = "1-9 go to buffer · ⏎ open · esc close"
 	m.popup = &pickerPopup{kind: pkBuffers, p: p}
 }
 
@@ -412,6 +413,14 @@ func (m *Model) popupKey(key, text string) tea.Cmd {
 			}
 			m.openConnForm(name)
 			return nil
+		}
+		// ␣b then 1-9 goes straight to that buffer, as long as nothing is typed
+		if p.kind == pkBuffers && p.p.Query() == "" && len(key) == 1 && key >= "1" && key <= "9" {
+			if i := int(key[0] - '1'); i < len(m.buffers) {
+				m.popup = nil
+				m.switchTo(i)
+				return nil
+			}
 		}
 		switch p.p.HandleKey(key, text) {
 		case picker.Cancel:

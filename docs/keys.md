@@ -9,7 +9,7 @@ The same list opens in sqldiode with `?`. `␣` is the space bar, the leader key
 | Keys | Action |
 |------|--------|
 | `␣␣` | Find table |
-| `␣b` | Buffer list |
+| `␣b` | Buffer list (␣bN: buffer N) |
 | `␣c` | Choose connection |
 | `␣e` | Toggle sidebar |
 | `␣x` | Close buffer |

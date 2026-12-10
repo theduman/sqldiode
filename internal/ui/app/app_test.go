@@ -229,7 +229,7 @@ func (h *harness) keys(ks ...string) {
 			msg = tea.KeyPressMsg{Code: tea.KeyBackspace}
 		case "ctrl+d":
 			msg = tea.KeyPressMsg{Code: 'd', Mod: tea.ModCtrl}
-		case "ctrl+c", "ctrl+e", "ctrl+a", "ctrl+s", "ctrl+f", "ctrl+b", "ctrl+x":
+		case "ctrl+u", "ctrl+c", "ctrl+e", "ctrl+a", "ctrl+s", "ctrl+f", "ctrl+b", "ctrl+x":
 			msg = tea.KeyPressMsg{Code: rune(k[5]), Mod: tea.ModCtrl}
 		case "down":
 			msg = tea.KeyPressMsg{Code: tea.KeyDown}
@@ -925,5 +925,52 @@ func TestNoColorCursorVisible(t *testing.T) {
 	h.send(tea.ColorProfileMsg{Profile: colorprofile.ASCII})
 	if !reverse.MatchString(asciiScreen(h)) {
 		t.Errorf("without colours the cursor must be drawn in reverse video")
+	}
+}
+
+func TestLeaderBDigitJumpsToBuffer(t *testing.T) {
+	h := newHarness(t)
+	for _, tb := range []string{"orders", "users", "items"} {
+		h.run(h.m.openTable("fake", "shop", tb, false, ""))
+	}
+	h.keys("space", "b", "1")
+	if h.m.cur != 0 || h.m.popup != nil {
+		t.Fatalf("␣b1: cur=%d popup=%v", h.m.cur, h.m.popup)
+	}
+	h.keys("space", "b", "3")
+	if h.m.cur != 2 || h.m.popup != nil {
+		t.Fatalf("␣b3: cur=%d popup=%v", h.m.cur, h.m.popup)
+	}
+	// no buffer 9: the digit is typed into the search instead
+	h.keys("space", "b", "9")
+	if p, ok := h.m.popup.(*pickerPopup); !ok || p.p.Query() != "9" || h.m.cur != 2 {
+		t.Fatalf("␣b9 should stay in the list: cur=%d popup=%v", h.m.cur, h.m.popup)
+	}
+	h.keys("esc")
+	// once a search is typed, digits are part of it
+	h.keys("space", "b", "u", "1")
+	if p, ok := h.m.popup.(*pickerPopup); !ok || p.p.Query() != "u1" || h.m.cur != 2 {
+		t.Fatalf("digits after a search: cur=%d popup=%v", h.m.cur, h.m.popup)
+	}
+}
+
+// ctrl+d / ctrl+u move the view with the cursor, like Vim: the cursor keeps
+// its place on the screen instead of only moving down to the last line.
+func TestHalfScreenScrollsView(t *testing.T) {
+	h := newHarness(t)
+
+	h.run(h.m.openTable("fake", "shop", "orders", false, ""))
+	b := h.m.curBuf()
+	half := h.m.gridHeight() / 2
+	h.screen()
+	for i, c := range []struct {
+		key      string
+		row, top int
+	}{{"ctrl+d", half, half}, {"ctrl+d", 2 * half, 2 * half}, {"ctrl+u", half, half}, {"ctrl+u", 0, 0}} {
+		h.keys(c.key)
+		h.screen()
+		if b.CurRow != c.row || b.Top != c.top {
+			t.Fatalf("step %d %s: row=%d top=%d, want row=%d top=%d", i, c.key, b.CurRow, b.Top, c.row, c.top)
+		}
 	}
 }

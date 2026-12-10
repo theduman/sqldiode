@@ -13,7 +13,7 @@ func defaultKeymap() *keys.Map {
 	return keys.NewMap(
 		// global
 		b("space space", "picker.tables", "Find table", ""),
-		b("space b", "picker.buffers", "Buffer list", ""),
+		b("space b", "picker.buffers", "Buffer list (␣bN: buffer N)", ""),
 		b("space c", "picker.conns", "Choose connection", ""),
 		b("space e", "sidebar.toggle", "Toggle sidebar", ""),
 		b("space x", "buf.close", "Close buffer", ""),

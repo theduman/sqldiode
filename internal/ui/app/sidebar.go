@@ -157,8 +157,10 @@ func (m *Model) treeAction(action string, n int) tea.Cmd {
 		m.sideCursor -= n
 	case "tree.halfdown":
 		m.sideCursor += half * n
+		m.sideTop += half * n // the view moves with the cursor, like Vim
 	case "tree.halfup":
 		m.sideCursor -= half * n
+		m.sideTop = max(m.sideTop-half*n, 0)
 	case "tree.top":
 		m.sideCursor = 0
 	case "tree.bottom":

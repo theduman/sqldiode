@@ -25,7 +25,7 @@ The mode in the bottom-left corner tells where your keys go: **NORMAL** (keys ar
 - `␣␣` opens the table finder. It fuzzy-searches table names in every open connection; `⏎` opens the table in a **new tab**, so the same table can be open several times with different filters.
 - In the sidebar, `⏎` on a table opens it, or switches to its tab if it is already open.
 - `:e orders` opens a table by name.
-- Move between tabs with `H` / `L`, `gt` / `gT`, or the list `␣b`; close one with `␣x` or `q`.
+- Move between tabs with `H` / `L`, `gt` / `gT`, or the list `␣b` (`␣b3` goes straight to buffer 3); close one with `␣x` or `q`.
 
 ## Filtering and sorting
 
