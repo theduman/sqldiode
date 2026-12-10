@@ -4,6 +4,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- MCP: `query` keeps at most 8 KB of a value and about 100 KB of values in total while it reads, and says `truncated_reason: "size"` when it stopped for size (`"rows"` for `max_rows`). Before, every value was read whole into memory (up to 1000 rows of large `TEXT` / `BLOB`) and only cut to 2000 characters afterwards. A cut value now notes its full size in bytes.
 - Fixed: cancelling a query (`esc`, or an MCP timeout) while four queries ran on the same connection took 5 seconds and left the statement running on the server, because `KILL QUERY` waited for a free pooled connection. It now has a connection of its own.
 - MCP: the server itself stops a `SELECT` after the call timeout (`max_execution_time`), so a statement cannot outlive its call even if `KILL QUERY` fails.
 - Security: text from the database can no longer steer the terminal. The record view, column info, DDL, error messages, table and column names and the server version passed escape sequences (hyperlinks, colors, bells) through; the table view missed BEL and C1 controls. All of them are now shown as visible symbols (`␛`, `␇`, …), and the screen drops any escape sequence other than the app's own colors before it is drawn.

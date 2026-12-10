@@ -50,7 +50,7 @@ The agent lists the tables, reads the schema of the ones it needs and writes the
 | `list_connections` | — | The exposed connections: name, host, port, user, database |
 | `list_tables` | `connection`, optional `database` | Tables and views with estimated row counts |
 | `describe_table` | `connection`, `table`, optional `database` | The `CREATE TABLE` (columns, keys, indexes, foreign keys) |
-| `query` | `connection`, `sql`, optional `max_rows` | Columns and rows (values as text, `null` for SQL NULL, binary as hex), `truncated`, `elapsed_ms` |
+| `query` | `connection`, `sql`, optional `max_rows` | Columns and rows (values as text, `null` for SQL NULL, binary as hex), `truncated`, `truncated_reason`, `elapsed_ms` |
 
 `query` accepts one `SELECT`, `SHOW CREATE TABLE`, `SHOW CREATE VIEW` or `SHOW GRANTS`. Everything else is refused before it reaches MySQL. All tools are marked read-only for the client.
 
@@ -66,9 +66,9 @@ Or answer *Yes, and don't ask again* the first time each tool is used.
 
 ## Limits
 
-- `query` returns 100 rows by default and at most 1000 (`max_rows`). When there are more, the result says `truncated: true` and the rest of the statement is stopped on the server instead of being read.
+- `query` returns 100 rows by default and at most 1000 (`max_rows`), and about 100 KB of values (about what an MCP client accepts as one result). When there is more, the result says `truncated: true` with `truncated_reason` `rows` or `size`, and the rest of the statement is stopped on the server instead of being read. The limits apply while rows are read, so a table with large `TEXT` / `BLOB` columns does not fill the memory first.
 - Each call stops after 30 seconds (`-timeout`); the statement is stopped on the server with `KILL QUERY`. The server also stops any `SELECT` after the same time by itself (`max_execution_time`), in case the `KILL QUERY` does not get through.
-- Values longer than 2000 characters are cut.
+- Values longer than 2000 characters are cut, with a note of their full size in bytes.
 - A connection with a `database` stays inside it in every tool. `query` refuses any `other_db.table` name, including `mysql`, `information_schema`, `performance_schema` and `sys`, and `USE` is refused. An alias with the same name as a database is refused too; use another alias. A connection without a `database` reads everything its MySQL user can.
 
 !!! warning "Your data goes to the model provider"

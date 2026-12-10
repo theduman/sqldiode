@@ -12,7 +12,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -27,6 +26,11 @@ const (
 	defaultRows    = 100
 	maxRows        = 1000
 	maxCell        = 2000 // characters per value; longer values are cut
+	// What a query reads is bounded while it reads: a value is kept up to
+	// 4 bytes per character it can show, and a result stops after maxBytes
+	// of values (about what an MCP client accepts as one tool result).
+	maxCellBytes = 4 * maxCell
+	maxBytes     = 100_000
 )
 
 type Options struct {
@@ -121,7 +125,8 @@ func (s *Server) MCP() *mcp.Server {
 		Name: "query",
 		Description: "Run one read-only SQL statement: SELECT, or SHOW CREATE TABLE / SHOW CREATE VIEW / SHOW GRANTS. " +
 			"Anything else (writes, SET, CALL, SLEEP, locks, comments, ';') is rejected and the session is read-only. " +
-			fmt.Sprintf("At most max_rows rows are returned (default %d, up to %d); truncated=true means more rows exist, so add a WHERE/LIMIT. ", defaultRows, maxRows) +
+			fmt.Sprintf("At most max_rows rows are returned (default %d, up to %d) and about %d KB of values; ", defaultRows, maxRows, maxBytes/1000) +
+			"truncated=true means more rows exist (truncated_reason says which limit), so add a WHERE/LIMIT or select fewer columns. " +
 			"Unqualified table names refer to the connection's database, if it has one; " +
 			"a connection with a database cannot read any other database.",
 		Annotations: ro,
@@ -264,10 +269,11 @@ type QueryIn struct {
 }
 
 type QueryOut struct {
-	Columns   []string    `json:"columns"`
-	Rows      [][]*string `json:"rows" jsonschema:"values as text; null = SQL NULL; binary data as 0x… hex"`
-	Truncated bool        `json:"truncated" jsonschema:"more rows exist than were returned"`
-	ElapsedMs int64       `json:"elapsed_ms"`
+	Columns         []string    `json:"columns"`
+	Rows            [][]*string `json:"rows" jsonschema:"values as text; null = SQL NULL; binary data as 0x… hex"`
+	Truncated       bool        `json:"truncated" jsonschema:"more rows exist than were returned"`
+	TruncatedReason string      `json:"truncated_reason,omitempty" jsonschema:"rows: max_rows was reached; size: the values passed about 100 KB"`
+	ElapsedMs       int64       `json:"elapsed_ms"`
 }
 
 func (s *Server) query(ctx context.Context, _ *mcp.CallToolRequest, in QueryIn) (*mcp.CallToolResult, QueryOut, error) {
@@ -291,7 +297,7 @@ func (s *Server) query(ctx context.Context, _ *mcp.CallToolRequest, in QueryIn) 
 	if err := checkScope(ctx, c.db, cfg, in.SQL); err != nil {
 		return nil, out, err
 	}
-	res, err := c.db.QueryLimit(ctx, n, in.SQL)
+	res, err := c.db.QueryLimit(ctx, readonly.Limit{Rows: n, CellBytes: maxCellBytes, Bytes: maxBytes}, in.SQL)
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(err, readonly.ErrTimeLimit) {
 		return nil, out, fmt.Errorf("stopped after %s (timeout); narrow the query", s.opts.Timeout)
 	}
@@ -305,13 +311,19 @@ func (s *Server) query(ctx context.Context, _ *mcp.CallToolRequest, in QueryIn) 
 		row := make([]*string, len(r))
 		for i, v := range r {
 			if !v.Null {
-				t := cut(v.S)
+				t := cut(v)
 				row[i] = &t
 			}
 		}
 		out.Rows = append(out.Rows, row)
 	}
 	out.Truncated = res.Truncated
+	switch {
+	case res.TooBig:
+		out.TruncatedReason = "size"
+	case res.Truncated:
+		out.TruncatedReason = "rows"
+	}
 	out.ElapsedMs = res.Elapsed.Milliseconds()
 	return nil, out, nil
 }
@@ -407,10 +419,18 @@ func checkScope(ctx context.Context, db *readonly.DB, c config.Connection, sql s
 	return nil
 }
 
-func cut(s string) string {
-	if utf8.RuneCountInString(s) <= maxCell {
-		return s
+// cut keeps the first maxCell characters of a value. The note gives the
+// full size in bytes, also for a value readonly already cut to its start.
+func cut(v readonly.Value) string {
+	n := 0
+	for i := range v.S {
+		if n == maxCell {
+			return v.S[:i] + fmt.Sprintf("… (%d bytes, cut)", max(v.Size, len(v.S)))
+		}
+		n++
 	}
-	r := []rune(s)
-	return string(r[:maxCell]) + fmt.Sprintf("… (%d characters, cut)", len(r))
+	if v.Size > 0 {
+		return v.S + fmt.Sprintf("… (%d bytes, cut)", v.Size)
+	}
+	return v.S
 }

@@ -60,6 +60,9 @@ type DB struct {
 type Value struct {
 	Null bool
 	S    string // textual form; binary data is shown as 0x… hex
+	// Size is the full length in bytes when S holds only the start of a
+	// longer value (Limit.CellBytes); 0 when S is complete.
+	Size int
 }
 
 type Column struct {
@@ -71,8 +74,10 @@ type Result struct {
 	Columns []Column
 	Rows    [][]Value
 	Elapsed time.Duration
-	// Truncated is set by QueryLimit when the result had more rows.
+	// Truncated is set by QueryLimit when the result had more rows than
+	// it returned; TooBig tells that Limit.Bytes stopped it, not Limit.Rows.
 	Truncated bool
+	TooBig    bool
 }
 
 // Open connects, verifies the session is read-only, checks the server
@@ -229,27 +234,36 @@ func (d *DB) Query(ctx context.Context, q string, args ...any) (*Result, error) 
 	if err := CheckSQL(q); err != nil {
 		return nil, err
 	}
-	return d.query(ctx, 0, q, args...)
+	return d.query(ctx, Limit{}, q, args...)
 }
 
-// QueryLimit is Query that reads at most maxRows rows. When the result is
-// longer, Truncated is set and the rest of the statement is stopped on the
-// server instead of being read.
-func (d *DB) QueryLimit(ctx context.Context, maxRows int, q string, args ...any) (*Result, error) {
+// Limit bounds what QueryLimit keeps in memory while it reads.
+type Limit struct {
+	Rows      int // at most this many rows (required)
+	CellBytes int // keep at most the first CellBytes of a value; 0 = all
+	// Bytes stops reading once the values kept add up to more; 0 = no
+	// limit. The first row is always kept.
+	Bytes int
+}
+
+// QueryLimit is Query that reads at most lim.Rows rows and lim.Bytes of
+// values. When the result is longer, Truncated is set and the rest of the
+// statement is stopped on the server instead of being read.
+func (d *DB) QueryLimit(ctx context.Context, lim Limit, q string, args ...any) (*Result, error) {
 	if err := CheckSQL(q); err != nil {
 		return nil, err
 	}
-	if maxRows <= 0 {
-		return nil, errors.New("maxRows must be positive")
+	if lim.Rows <= 0 {
+		return nil, errors.New("lim.Rows must be positive")
 	}
-	return d.query(ctx, maxRows, q, args...)
+	return d.query(ctx, lim, q, args...)
 }
 
 // query runs q on a pinned connection. If ctx is cancelled while q runs, the
 // statement is stopped on the server with KILL QUERY: the driver only drops
-// the socket, and MySQL would otherwise keep executing it. maxRows > 0 stops
-// reading (and the statement) after that many rows.
-func (d *DB) query(ctx context.Context, maxRows int, q string, args ...any) (*Result, error) {
+// the socket, and MySQL would otherwise keep executing it. A Limit stops
+// reading (and the statement) early; the zero Limit reads everything.
+func (d *DB) query(ctx context.Context, lim Limit, q string, args ...any) (*Result, error) {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	conn, err := d.db.Conn(ctx)
@@ -295,25 +309,36 @@ func (d *DB) query(ctx context.Context, maxRows int, q string, args ...any) (*Re
 	for i := range raw {
 		ptrs[i] = &raw[i]
 	}
+	// more rows follow: stop the statement rather than read them all
+	cut := func(tooBig bool) (*Result, error) {
+		res.Truncated, res.TooBig = true, tooBig
+		res.Elapsed = time.Since(start)
+		stop()
+		return res, nil
+	}
+	used := 0 // bytes of values kept
 	for rows.Next() {
-		if maxRows > 0 && len(res.Rows) == maxRows {
-			// More rows follow: stop the statement rather than read them all.
-			res.Truncated = true
-			res.Elapsed = time.Since(start)
-			stop()
-			return res, nil
+		if lim.Rows > 0 && len(res.Rows) == lim.Rows {
+			return cut(false)
 		}
 		if err := rows.Scan(ptrs...); err != nil {
 			return nil, err
 		}
-		row := make([]Value, len(raw))
+		// raw points into the driver's buffer for this row only: values are
+		// copied (up to CellBytes) before the next row is read.
+		row, size := make([]Value, len(raw)), 0
 		for i, b := range raw {
 			if b == nil {
 				row[i] = Value{Null: true}
 				continue
 			}
-			row[i] = Value{S: text(b)}
+			row[i] = value(b, lim.CellBytes)
+			size += len(row[i].S)
 		}
+		if lim.Bytes > 0 && len(res.Rows) > 0 && used+size > lim.Bytes {
+			return cut(true)
+		}
+		used += size
 		res.Rows = append(res.Rows, row)
 	}
 	if err := rows.Err(); err != nil {
@@ -332,6 +357,19 @@ func (d *DB) scalar(ctx context.Context, q string) (string, error) {
 		return "", errors.New("no result")
 	}
 	return res.Rows[0][0].S, nil
+}
+
+// value is the textual form of b, cut to its first max bytes (at a
+// character boundary) when max > 0 and b is longer.
+func value(b []byte, max int) Value {
+	if max <= 0 || len(b) <= max || !utf8.Valid(b) { // binary data: text shortens it anyway
+		return Value{S: text(b)}
+	}
+	n := max
+	for n > 0 && !utf8.RuneStart(b[n]) {
+		n--
+	}
+	return Value{S: string(b[:n]), Size: len(b)}
 }
 
 func text(b []byte) string {

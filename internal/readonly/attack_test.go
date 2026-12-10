@@ -29,7 +29,7 @@ func TestAttacksChangeNothing(t *testing.T) {
 		if _, err := d.Query(ctx, q); err == nil {
 			t.Errorf("Query must fail: %q", q)
 		}
-		if _, err := d.QueryLimit(ctx, 10, q); err == nil {
+		if _, err := d.QueryLimit(ctx, Limit{Rows: 10}, q); err == nil {
 			t.Errorf("QueryLimit must fail: %q", q)
 		}
 		cancel()

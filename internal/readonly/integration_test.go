@@ -18,6 +18,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-sql-driver/mysql"
 
@@ -254,7 +255,7 @@ func TestCancelKillsServerQuery(t *testing.T) {
 	time.AfterFunc(500*time.Millisecond, cancel)
 	start := time.Now()
 	// SLEEP is blocked by the guard, so call the unguarded runner directly.
-	if _, err := d.query(ctx, 0, "SELECT SLEEP(30) AS s"); !errors.Is(err, context.Canceled) {
+	if _, err := d.query(ctx, Limit{}, "SELECT SLEEP(30) AS s"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("want context.Canceled, got %v", err)
 	}
 	if el := time.Since(start); el > 5*time.Second {
@@ -296,7 +297,7 @@ func TestCancelKillsWithBusyPool(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, alias := range []string{"busy1", "busy2", "busy3"} { // with the one below: the whole pool of 4
 		wg.Add(1)
-		go func() { defer wg.Done(); _, _ = d.query(others, 0, "SELECT SLEEP(30) AS "+alias) }()
+		go func() { defer wg.Done(); _, _ = d.query(others, Limit{}, "SELECT SLEEP(30) AS "+alias) }()
 	}
 	defer func() { stopOthers(); wg.Wait() }()
 	time.Sleep(300 * time.Millisecond)
@@ -304,7 +305,7 @@ func TestCancelKillsWithBusyPool(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(500*time.Millisecond, cancel)
 	start := time.Now()
-	if _, err := d.query(ctx, 0, "SELECT SLEEP(30) AS cancelled"); !errors.Is(err, context.Canceled) {
+	if _, err := d.query(ctx, Limit{}, "SELECT SLEEP(30) AS cancelled"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("want context.Canceled, got %v", err)
 	}
 	if el := time.Since(start); el > 2*time.Second {
@@ -336,6 +337,42 @@ func TestTimeLimitStopsOnServer(t *testing.T) {
 	}
 }
 
+// Limit.CellBytes and Limit.Bytes bound what is kept while reading: a value
+// is cut at a character boundary, and reading stops once the values kept
+// pass the budget (the first row is always kept).
+func TestQueryLimitBytes(t *testing.T) {
+	env := testdb.New(t)
+	d, err := Open(context.Background(), env.Reader(), env.ReaderPass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	ctx := context.Background()
+
+	// '€' is 3 bytes: 8000 is not a character boundary
+	res, err := d.QueryLimit(ctx, Limit{Rows: 10, CellBytes: 8000}, "SELECT REPEAT('€', 10000) AS v, 'short' AS s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, short := res.Rows[0][0], res.Rows[0][1]
+	if len(v.S) != 7998 || !utf8.ValidString(v.S) || v.Size != 30000 || short.S != "short" || short.Size != 0 {
+		t.Fatalf("cell cut: len=%d valid=%v size=%d, short=%+v", len(v.S), utf8.ValidString(v.S), v.Size, short)
+	}
+
+	res, err = d.QueryLimit(ctx, Limit{Rows: 1000, CellBytes: 8000, Bytes: 10_000}, "SELECT REPEAT('x', 1000) AS v FROM orders")
+	if err != nil || len(res.Rows) != 10 || !res.Truncated || !res.TooBig {
+		t.Fatalf("byte budget: rows=%d truncated=%v tooBig=%v err=%v", len(res.Rows), res.Truncated, res.TooBig, err)
+	}
+	res, err = d.QueryLimit(ctx, Limit{Rows: 5, Bytes: 10}, "SELECT REPEAT('x', 100) AS v FROM orders")
+	if err != nil || len(res.Rows) != 1 || !res.TooBig {
+		t.Fatalf("the first row is always kept: rows=%d tooBig=%v err=%v", len(res.Rows), res.TooBig, err)
+	}
+	res, err = d.QueryLimit(ctx, Limit{Rows: 5, Bytes: 1 << 20}, "SELECT id FROM orders")
+	if err != nil || len(res.Rows) != 5 || !res.Truncated || res.TooBig {
+		t.Fatalf("row limit: rows=%d truncated=%v tooBig=%v err=%v", len(res.Rows), res.Truncated, res.TooBig, err)
+	}
+}
+
 // QueryLimit must return after maxRows rows and stop the rest of a huge
 // result on the server instead of reading it.
 func TestQueryLimitStopsEarly(t *testing.T) {
@@ -347,21 +384,21 @@ func TestQueryLimitStopsEarly(t *testing.T) {
 	defer d.Close()
 	ctx := context.Background()
 
-	res, err := d.QueryLimit(ctx, 1000, "SELECT id FROM orders")
+	res, err := d.QueryLimit(ctx, Limit{Rows: 1000}, "SELECT id FROM orders")
 	if err != nil || len(res.Rows) != 1000 || res.Truncated {
 		t.Fatalf("exactly maxRows is not truncated: rows=%d truncated=%v err=%v", len(res.Rows), res.Truncated, err)
 	}
 
 	start := time.Now()
 	// 1000 × 1000 × 200 = 200M rows: reading all of them would take minutes.
-	res, err = d.QueryLimit(ctx, 10, "SELECT a.id, b.id AS b, u.id AS u FROM orders a JOIN orders b JOIN users u")
+	res, err = d.QueryLimit(ctx, Limit{Rows: 10}, "SELECT a.id, b.id AS b, u.id AS u FROM orders a JOIN orders b JOIN users u")
 	if err != nil || len(res.Rows) != 10 || !res.Truncated {
 		t.Fatalf("rows=%d truncated=%v err=%v", len(res.Rows), res.Truncated, err)
 	}
 	if el := time.Since(start); el > 5*time.Second {
 		t.Fatalf("limit took %v", el)
 	}
-	if _, err := d.QueryLimit(ctx, 5, "DELETE FROM orders"); !errors.Is(err, ErrNotReadOnly) {
+	if _, err := d.QueryLimit(ctx, Limit{Rows: 5}, "DELETE FROM orders"); !errors.Is(err, ErrNotReadOnly) {
 		t.Fatalf("guard must run: %v", err)
 	}
 	res, err = d.Query(ctx, "SELECT ID FROM information_schema.PROCESSLIST WHERE INFO LIKE 'SELECT a.id, b.id%'")

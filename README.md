@@ -127,7 +127,7 @@ A SELECT-only MySQL user is still the strongest protection when you can get one:
 
 ### Limits
 
-- `query` returns 100 rows by default and at most 1000 (`max_rows`). When there are more rows, the result says `truncated: true` and the rest of the statement is stopped on the server instead of being read.
+- `query` returns 100 rows by default and at most 1000 (`max_rows`), and about 100 KB of values. When there is more, the result says `truncated: true` (with `truncated_reason`: `rows` or `size`) and the rest of the statement is stopped on the server instead of being read.
 - Each tool call times out after 30 s (`-timeout`). When it does, the statement is stopped on the server with `KILL QUERY`.
 - Values longer than 2000 characters are cut.
 - A connection with a `database` stays inside it in every tool. `query` refuses any `other_db.table` name, including `mysql`, `information_schema`, `performance_schema` and `sys`. Unqualified names always mean the connection's database, and `USE` is rejected. A table alias that has the same name as a database is refused too; use another alias. A connection without a `database` can read everything the MySQL user can.

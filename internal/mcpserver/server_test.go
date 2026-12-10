@@ -158,6 +158,38 @@ func TestQueryTimeoutStopsServer(t *testing.T) {
 	}
 }
 
+// Long values are cut to maxCell characters with their full size, and a
+// result stops after about maxBytes of values, saying why.
+func TestQueryBoundsSize(t *testing.T) {
+	env := testdb.New(t)
+	c := start(t, env, DefaultTimeout)
+	conn := env.Root().Name
+	var q QueryOut
+	if e := c.call("query", map[string]any{"connection": conn, "sql": "SELECT REPEAT('€', 50000) AS v, REPEAT('a', 2001) AS w, REPEAT('b', 2000) AS x"}, &q); e != "" {
+		t.Fatal(e)
+	}
+	v, w, x := *q.Rows[0][0], *q.Rows[0][1], *q.Rows[0][2]
+	if !strings.HasPrefix(v, strings.Repeat("€", maxCell)+"… (150000 bytes, cut)") || len([]rune(v)) > maxCell+30 {
+		t.Errorf("long value: %d characters, ends %q", len([]rune(v)), v[len(v)-30:])
+	}
+	if w != strings.Repeat("a", maxCell)+"… (2001 bytes, cut)" || x != strings.Repeat("b", maxCell) {
+		t.Errorf("cut at %d characters: %q / %q", maxCell, w[maxCell:], x[maxCell-5:])
+	}
+	if q.Truncated || q.TruncatedReason != "" {
+		t.Errorf("one row is complete: %+v", q.TruncatedReason)
+	}
+
+	if e := c.call("query", map[string]any{"connection": conn, "sql": "SELECT REPEAT('x', 5000) AS v FROM orders", "max_rows": 1000}, &q); e != "" {
+		t.Fatal(e)
+	}
+	if !q.Truncated || q.TruncatedReason != "size" || len(q.Rows) != maxBytes/5000 {
+		t.Errorf("size limit: truncated=%v reason=%q rows=%d", q.Truncated, q.TruncatedReason, len(q.Rows))
+	}
+	if e := c.call("query", map[string]any{"connection": conn, "sql": "SELECT id FROM orders", "max_rows": 3}, &q); e != "" || q.TruncatedReason != "rows" {
+		t.Errorf("row limit: %q reason=%q", e, q.TruncatedReason)
+	}
+}
+
 // MCP sessions carry the call timeout as the server's own limit, so a
 // SELECT stops even if the KILL QUERY sent on timeout does not get through.
 func TestSessionHasServerTimeLimit(t *testing.T) {
