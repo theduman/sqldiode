@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Fixed: cancelling a query (`esc`, or an MCP timeout) while four queries ran on the same connection took 5 seconds and left the statement running on the server, because `KILL QUERY` waited for a free pooled connection. It now has a connection of its own.
+- MCP: the server itself stops a `SELECT` after the call timeout (`max_execution_time`), so a statement cannot outlive its call even if `KILL QUERY` fails.
 - Security: text from the database can no longer steer the terminal. The record view, column info, DDL, error messages, table and column names and the server version passed escape sequences (hyperlinks, colors, bells) through; the table view missed BEL and C1 controls. All of them are now shown as visible symbols (`␛`, `␇`, …), and the screen drops any escape sequence other than the app's own colors before it is drawn.
 - Fixed: when a page or a new filter failed to load, the previous rows stayed on screen (and could be copied) under the new page number or WHERE. They are now cleared and the error is shown.
 - Fixed: renaming a connection moved its saved password before writing the file. If writing failed, the connection kept its old name while the password sat under the new one. Now the password is copied first and the old entry removed only after the file is saved.

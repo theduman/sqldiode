@@ -269,6 +269,73 @@ func TestCancelKillsServerQuery(t *testing.T) {
 	}
 }
 
+// With every pooled connection busy, cancelling one statement must still
+// stop it on the server at once: KILL QUERY has its own connection and does
+// not wait for a pooled one.
+func TestCancelKillsWithBusyPool(t *testing.T) {
+	env := testdb.New(t)
+	d, err := Open(context.Background(), env.Reader(), env.ReaderPass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	mon, err := Open(context.Background(), env.Reader(), env.ReaderPass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mon.Close()
+	running := func(alias string) int {
+		res, err := mon.Query(context.Background(), "SELECT ID FROM information_schema.PROCESSLIST WHERE INFO LIKE 'SELECT SLEEP(30) AS "+alias+"%'")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(res.Rows)
+	}
+
+	others, stopOthers := context.WithCancel(context.Background())
+	var wg sync.WaitGroup
+	for _, alias := range []string{"busy1", "busy2", "busy3"} { // with the one below: the whole pool of 4
+		wg.Add(1)
+		go func() { defer wg.Done(); _, _ = d.query(others, 0, "SELECT SLEEP(30) AS "+alias) }()
+	}
+	defer func() { stopOthers(); wg.Wait() }()
+	time.Sleep(300 * time.Millisecond)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(500*time.Millisecond, cancel)
+	start := time.Now()
+	if _, err := d.query(ctx, 0, "SELECT SLEEP(30) AS cancelled"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("want context.Canceled, got %v", err)
+	}
+	if el := time.Since(start); el > 2*time.Second {
+		t.Errorf("cancel with a busy pool took %v", el)
+	}
+	if n := running("cancelled"); n != 0 {
+		t.Errorf("the cancelled statement still runs on the server")
+	}
+	if n := running("busy"); n != 3 {
+		t.Errorf("the other statements must keep running: %d", n)
+	}
+}
+
+// With a time limit the server stops a long SELECT by itself.
+func TestTimeLimitStopsOnServer(t *testing.T) {
+	env := testdb.New(t)
+	d, err := OpenWithTimeLimit(context.Background(), env.Reader(), env.ReaderPass, 300*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	start := time.Now()
+	_, err = d.Query(context.Background(), "SELECT COUNT(*) AS n FROM orders a JOIN orders b JOIN users u WHERE a.note <> b.note")
+	if err == nil || !strings.Contains(err.Error(), "max_execution_time") {
+		t.Fatalf("want the server's time limit error, got %v", err)
+	}
+	if el := time.Since(start); el > 5*time.Second {
+		t.Errorf("stopped after %v", el)
+	}
+}
+
 // QueryLimit must return after maxRows rows and stop the rest of a huge
 // result on the server instead of reading it.
 func TestQueryLimitStopsEarly(t *testing.T) {

@@ -49,9 +49,12 @@ type Info struct {
 func (i Info) RWUser() bool { return len(i.RWPrivs) > 0 }
 
 type DB struct {
-	db   *sql.DB
-	Conn config.Connection
-	Info Info
+	db *sql.DB
+	// killer sends KILL QUERY on its own connection: when every pooled
+	// connection is busy, a KILL through db would wait for one of them.
+	killer *sql.DB
+	Conn   config.Connection
+	Info   Info
 }
 
 type Value struct {
@@ -75,6 +78,13 @@ type Result struct {
 // Open connects, verifies the session is read-only, checks the server
 // version and reads the user's privileges.
 func Open(ctx context.Context, c config.Connection, password string) (*DB, error) {
+	return OpenWithTimeLimit(ctx, c, password, 0)
+}
+
+// OpenWithTimeLimit is Open with a server-side limit for each SELECT
+// (session max_execution_time): the server stops a longer one by itself,
+// even if the KILL QUERY sent on cancel never arrives. 0 means no limit.
+func OpenWithTimeLimit(ctx context.Context, c config.Connection, password string, limit time.Duration) (*DB, error) {
 	cfg := mysql.NewConfig()
 	cfg.Net = "tcp"
 	cfg.Addr = c.Addr()
@@ -87,6 +97,9 @@ func Open(ctx context.Context, c config.Connection, password string) (*DB, error
 	cfg.Params = map[string]string{}
 	for k, v := range sessionParams {
 		cfg.Params[k] = v
+	}
+	if limit > 0 {
+		cfg.Params["max_execution_time"] = strconv.FormatInt(max(limit.Milliseconds(), 1), 10)
 	}
 	switch c.TLS {
 	case config.TLSOff:
@@ -125,9 +138,13 @@ func Open(ctx context.Context, c config.Connection, password string) (*DB, error
 	sqldb.SetConnMaxIdleTime(time.Minute)
 	sqldb.SetConnMaxLifetime(5 * time.Minute)
 
-	d := &DB{db: sqldb, Conn: c}
+	killer := sql.OpenDB(connector) // connects on the first KILL only
+	killer.SetMaxOpenConns(1)
+	killer.SetConnMaxIdleTime(time.Minute)
+
+	d := &DB{db: sqldb, killer: killer, Conn: c}
 	if err := d.init(ctx); err != nil {
-		sqldb.Close()
+		d.Close()
 		return nil, err
 	}
 	return d, nil
@@ -202,7 +219,10 @@ func (d *DB) init(ctx context.Context) error {
 	return nil
 }
 
-func (d *DB) Close() error { return d.db.Close() }
+func (d *DB) Close() error {
+	_ = d.killer.Close()
+	return d.db.Close()
+}
 
 // Query is the single entry point for all statements.
 func (d *DB) Query(ctx context.Context, q string, args ...any) (*Result, error) {
@@ -248,7 +268,7 @@ func (d *DB) query(ctx context.Context, maxRows int, q string, args ...any) (*Re
 		case <-ctx.Done():
 			kctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			_, _ = d.db.ExecContext(kctx, "KILL QUERY "+strconv.FormatInt(id, 10))
+			_, _ = d.killer.ExecContext(kctx, "KILL QUERY "+strconv.FormatInt(id, 10))
 		case <-done:
 		}
 	}()
@@ -335,13 +355,17 @@ func parseMajor(v string) int {
 	return n
 }
 
+// ErrTimeLimit is wrapped in the error of a statement the server stopped
+// because it ran longer than max_execution_time (see OpenWithTimeLimit).
+var ErrTimeLimit = errors.New("the server stopped the query (max_execution_time)")
+
 // friendly turns well-known server errors into readable messages.
 func friendly(err error) error {
 	var me *mysql.MySQLError
 	if errors.As(err, &me) {
 		switch me.Number {
 		case 3024: // ER_QUERY_TIMEOUT
-			return fmt.Errorf("the server stopped the query (max_execution_time): %w", err)
+			return fmt.Errorf("%w: %w", ErrTimeLimit, err)
 		case 1792: // ER_CANT_EXECUTE_IN_READ_ONLY_TRANSACTION
 			return fmt.Errorf("the read-only session blocked a write: %w", err)
 		}

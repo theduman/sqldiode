@@ -158,6 +158,17 @@ func TestQueryTimeoutStopsServer(t *testing.T) {
 	}
 }
 
+// MCP sessions carry the call timeout as the server's own limit, so a
+// SELECT stops even if the KILL QUERY sent on timeout does not get through.
+func TestSessionHasServerTimeLimit(t *testing.T) {
+	env := testdb.New(t)
+	c := start(t, env, 7*time.Second)
+	var q QueryOut
+	if e := c.call("query", map[string]any{"connection": env.Root().Name, "sql": "SELECT @@max_execution_time AS t"}, &q); e != "" || *q.Rows[0][0] != "7000" {
+		t.Fatalf("max_execution_time: %q %+v", e, q.Rows)
+	}
+}
+
 // A connection limited to a database must not read any other database,
 // even when the user could.
 func TestQueryStaysInTheDatabase(t *testing.T) {

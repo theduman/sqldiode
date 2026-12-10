@@ -292,7 +292,7 @@ func (s *Server) query(ctx context.Context, _ *mcp.CallToolRequest, in QueryIn) 
 		return nil, out, err
 	}
 	res, err := c.db.QueryLimit(ctx, n, in.SQL)
-	if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(err, readonly.ErrTimeLimit) {
 		return nil, out, fmt.Errorf("stopped after %s (timeout); narrow the query", s.opts.Timeout)
 	}
 	if err != nil {
@@ -344,7 +344,9 @@ func (s *Server) conn(ctx context.Context, name string) (*conn, config.Connectio
 	if err != nil {
 		return nil, cfg, fmt.Errorf("cannot read the password: %w", err)
 	}
-	db, err := readonly.Open(ctx, cfg, pw)
+	// The server stops a SELECT after the call's timeout by itself too, in
+	// case the KILL QUERY sent on cancel does not get through.
+	db, err := readonly.OpenWithTimeLimit(ctx, cfg, pw, s.opts.Timeout)
 	if err != nil {
 		return nil, cfg, err
 	}

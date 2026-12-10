@@ -67,7 +67,7 @@ Or answer *Yes, and don't ask again* the first time each tool is used.
 ## Limits
 
 - `query` returns 100 rows by default and at most 1000 (`max_rows`). When there are more, the result says `truncated: true` and the rest of the statement is stopped on the server instead of being read.
-- Each call stops after 30 seconds (`-timeout`); the statement is stopped on the server with `KILL QUERY`.
+- Each call stops after 30 seconds (`-timeout`); the statement is stopped on the server with `KILL QUERY`. The server also stops any `SELECT` after the same time by itself (`max_execution_time`), in case the `KILL QUERY` does not get through.
 - Values longer than 2000 characters are cut.
 - A connection with a `database` stays inside it in every tool. `query` refuses any `other_db.table` name, including `mysql`, `information_schema`, `performance_schema` and `sys`, and `USE` is refused. An alias with the same name as a database is refused too; use another alias. A connection without a `database` reads everything its MySQL user can.
 
