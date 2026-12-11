@@ -64,6 +64,9 @@ The tools cannot change anything, so you can let Claude Code use them without as
 
 Or answer *Yes, and don't ask again* the first time each tool is used.
 
+!!! note "Only for data that may reach the model"
+    Without the prompt, every result goes to the model provider unseen. Do this only for connections whose data may leave your machine, and connect them with a read-only database user. To keep tables or columns out entirely, use a MySQL user without `SELECT` on them: the server enforces that, whatever the agent asks.
+
 ## Limits
 
 - `query` returns 100 rows by default and at most 1000 (`max_rows`), and about 100 KB of values (about what an MCP client accepts as one result). When there is more, the result says `truncated: true` with `truncated_reason` `rows` or `size`, and the rest of the statement is stopped on the server instead of being read. The limits apply while rows are read, so a table with large `TEXT` / `BLOB` columns does not fill the memory first.
