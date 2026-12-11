@@ -155,3 +155,31 @@ func TestTLSBadge(t *testing.T) {
 		}
 	}
 }
+
+// hangSource never answers the list of tables or collections.
+type hangSource struct{ fakeSource }
+
+func (hangSource) Tables(ctx context.Context) ([]schema.Table, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+// A server that stops answering ends the list load with an error, not a
+// sidebar that says "loading" forever.
+func TestMetadataLoadHasDeadline(t *testing.T) {
+	old := metaTimeout
+	metaTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { metaTimeout = old })
+	h := &harness{t: t, now: time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC), store: &fakeStore{passwords: map[string]string{}}}
+	h.m = New(Options{
+		Conns: []config.Connection{config.Connection{Name: "fake", Host: "127.0.0.1", Port: 3306, User: "root"}}, InitialConn: "fake",
+		Connect: func(context.Context, config.Connection) (Source, error) { return &hangSource{}, nil },
+		Store:   h.store, Now: func() time.Time { return h.now },
+	})
+	spinTick = func() tea.Cmd { return nil }
+	h.send(tea.WindowSizeMsg{Width: 120, Height: 30})
+	h.run(h.m.Init())
+	if !strings.Contains(h.m.msg, "cannot list tables") || !strings.Contains(h.m.msg, "deadline") {
+		t.Errorf("message: %q", h.m.msg)
+	}
+}

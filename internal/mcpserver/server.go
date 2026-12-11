@@ -45,8 +45,9 @@ type Options struct {
 
 type Server struct {
 	opts Options
-	mu   sync.Mutex
+	mu   sync.Mutex // guards the maps, never held while connecting
 	open map[string]*conn
+	lock map[string]*sync.Mutex // one per connection, held while it opens
 }
 
 type conn struct {
@@ -83,7 +84,7 @@ func New(o Options) *Server {
 	if o.Password == nil {
 		o.Password = config.Password
 	}
-	return &Server{opts: o, open: map[string]*conn{}}
+	return &Server{opts: o, open: map[string]*conn{}, lock: map[string]*sync.Mutex{}}
 }
 
 // Run serves MCP on stdin/stdout until the client disconnects.
@@ -343,14 +344,22 @@ func (s *Server) conn(ctx context.Context, name string) (*conn, config.Connectio
 		return nil, config.Connection{}, fmt.Errorf("unknown connection %q: call list_connections", name)
 	}
 	cfg := conns[i]
+	// Opening holds only this connection's lock: an unreachable server
+	// does not hold up calls to the other connections.
+	l := s.connLock(name)
+	l.Lock()
+	defer l.Unlock()
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if c, ok := s.open[name]; ok {
+	c, ok := s.open[name]
+	s.mu.Unlock()
+	if ok {
 		if c.cfg == cfg {
 			return c, cfg, nil
 		}
 		_ = c.db.Close()
+		s.mu.Lock()
 		delete(s.open, name)
+		s.mu.Unlock()
 	}
 	pw, err := s.opts.Password(name)
 	if err != nil {
@@ -362,9 +371,20 @@ func (s *Server) conn(ctx context.Context, name string) (*conn, config.Connectio
 	if err != nil {
 		return nil, cfg, err
 	}
-	c := &conn{cfg: cfg, db: db, loader: schema.NewLoader(db)}
+	c = &conn{cfg: cfg, db: db, loader: schema.NewLoader(db)}
+	s.mu.Lock()
 	s.open[name] = c
+	s.mu.Unlock()
 	return c, cfg, nil
+}
+
+func (s *Server) connLock(name string) *sync.Mutex {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lock[name] == nil {
+		s.lock[name] = &sync.Mutex{}
+	}
+	return s.lock[name]
 }
 
 // scopedDB resolves the database to list/describe: a connection limited to
