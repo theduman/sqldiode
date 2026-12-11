@@ -33,10 +33,10 @@ func FileStore(path string) ConnStore { return fileStore(path) }
 
 type fileStore string
 
-func (s fileStore) Save(conns []config.Connection) error { return config.Save(string(s), conns) }
-func (fileStore) SetPassword(name, pw string) error      { return config.SetPassword(name, pw) }
-func (fileStore) CopyPassword(o, n string) error         { return config.CopyPassword(o, n) }
-func (fileStore) DeletePassword(name string) error       { return config.DeletePassword(name) }
+func (s fileStore) Save(conns []config.Connection) error         { return config.Save(string(s), conns) }
+func (fileStore) SetPassword(name, pw string) error              { return config.SetPassword(name, pw) }
+func (fileStore) CopyPassword(o, n string) error                 { return config.CopyPassword(o, n) }
+func (fileStore) DeletePassword(name string) error               { return config.DeletePassword(name) }
 func (fileStore) KeepPassword(name string) (func() error, error) { return config.KeepPassword(name) }
 
 // ---------------------------------------------------------------- form model
