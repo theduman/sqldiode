@@ -164,6 +164,17 @@ func (s *fakeStore) Save(c []config.Connection) error {
 }
 func (s *fakeStore) SetPassword(n, pw string) error { s.passwords[n] = pw; return nil }
 func (s *fakeStore) DeletePassword(n string) error  { delete(s.passwords, n); return nil }
+func (s *fakeStore) KeepPassword(n string) (func() error, error) {
+	pw, ok := s.passwords[n]
+	return func() error {
+		if ok {
+			s.passwords[n] = pw
+		} else {
+			delete(s.passwords, n)
+		}
+		return nil
+	}, nil
+}
 func (s *fakeStore) CopyPassword(o, n string) error {
 	if pw, ok := s.passwords[o]; ok {
 		s.passwords[n] = pw

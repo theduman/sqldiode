@@ -52,3 +52,17 @@ func CopyPassword(oldName, newName string) error {
 	}
 	return keyring.Set(AppName, newName, pw)
 }
+
+// KeepPassword returns a function that puts the password stored for name
+// back as it is now, or removes it if none is stored: a change made before
+// a failed save can be undone.
+func KeepPassword(name string) (restore func() error, err error) {
+	pw, err := keyring.Get(AppName, name)
+	switch {
+	case errors.Is(err, keyring.ErrNotFound):
+		return func() error { return DeletePassword(name) }, nil
+	case err != nil:
+		return nil, err
+	}
+	return func() error { return keyring.Set(AppName, name, pw) }, nil
+}

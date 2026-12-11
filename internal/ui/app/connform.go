@@ -25,6 +25,7 @@ type ConnStore interface {
 	SetPassword(name, pw string) error
 	CopyPassword(oldName, newName string) error
 	DeletePassword(name string) error
+	KeepPassword(name string) (restore func() error, err error)
 }
 
 // FileStore saves to a connections.yaml file and the OS keyring.
@@ -36,6 +37,7 @@ func (s fileStore) Save(conns []config.Connection) error { return config.Save(st
 func (fileStore) SetPassword(name, pw string) error      { return config.SetPassword(name, pw) }
 func (fileStore) CopyPassword(o, n string) error         { return config.CopyPassword(o, n) }
 func (fileStore) DeletePassword(name string) error       { return config.DeletePassword(name) }
+func (fileStore) KeepPassword(name string) (func() error, error) { return config.KeepPassword(name) }
 
 // ---------------------------------------------------------------- form model
 
@@ -338,10 +340,19 @@ func (m *Model) saveForm(f *connForm) tea.Cmd {
 	// not carried over to the new target
 	drop := pw == "" && f.newTarget(conns[i])
 	// A renamed connection gets its password under the new name first; the
-	// old entry is removed only once the file is saved, so a failed save
-	// leaves the old connection with its password.
+	// old entry is removed only once the file is saved. A failed save puts
+	// the entry under the saved name back, so the old connection keeps its
+	// password (and a new one never reaches the old target).
 	st := m.opts.Store
 	renamed := f.orig != "" && f.orig != c.Name
+	// what is stored under the saved name now, to put back if saving fails
+	restore := func() error { return nil }
+	if pw != "" || renamed {
+		if restore, err = st.KeepPassword(c.Name); err != nil {
+			f.err = "cannot read the saved password: " + err.Error()
+			return nil
+		}
+	}
 	switch {
 	case pw != "":
 		if err := st.SetPassword(c.Name, pw); err != nil {
@@ -360,9 +371,7 @@ func (m *Model) saveForm(f *connForm) tea.Cmd {
 		}
 	}
 	if err := st.Save(conns); err != nil {
-		if renamed {
-			_ = st.DeletePassword(c.Name)
-		}
+		_ = restore()
 		f.err = "cannot save: " + err.Error()
 		return nil
 	}
