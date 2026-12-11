@@ -1,11 +1,13 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -369,5 +371,56 @@ func TestConnFormNewPasswordSaveFails(t *testing.T) {
 		if pw, ok := h.store.passwords["fake"]; pw != old || ok != (old != "") {
 			t.Errorf("old password %q: keyring has %q (%v)", old, pw, ok)
 		}
+	}
+}
+
+// closeSource records whether it was closed.
+type closeSource struct {
+	*fakeSource
+	closed bool
+}
+
+func (s *closeSource) Close() error { s.closed = true; return nil }
+
+// A connect still running when the connection is edited belongs to the
+// old settings: its late result is closed, not shown under the new ones.
+func TestEditWhileConnecting(t *testing.T) {
+	oldSrc, newSrc := &closeSource{fakeSource: &fakeSource{}}, &closeSource{fakeSource: &fakeSource{}}
+	release := make(chan struct{})
+	h := &harness{t: t, now: time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC), store: &fakeStore{passwords: map[string]string{}}}
+	h.m = New(Options{
+		Conns: []config.Connection{config.Connection{Name: "fake", Host: "old.example.com", Port: 3306, User: "root", TLS: config.TLSPreferred}},
+		Connect: func(_ context.Context, c config.Connection) (Source, error) {
+			if c.Host == "old.example.com" {
+				<-release
+				return oldSrc, nil
+			}
+			return newSrc, nil
+		},
+		Store: h.store, Now: func() time.Time { return h.now },
+	})
+	spinTick = func() tea.Cmd { return nil }
+	h.send(tea.WindowSizeMsg{Width: 120, Height: 30})
+
+	// start connecting to the old target; its result is held back
+	late := make(chan tea.Msg, 4)
+	for _, c := range h.m.connect("fake")().(tea.BatchMsg) {
+		go func() {
+			if msg, ok := c().(connectedMsg); ok {
+				late <- msg
+			}
+		}()
+	}
+	h.keys("space", "c", "ctrl+e")
+	f := h.m.popup.(*connForm)
+	f.fields[ffHost].in.SetValue("new.example.com")
+	h.keys("enter")
+	if h.m.sources["fake"] != newSrc {
+		t.Fatalf("the edited connection must connect with its new settings: %v", h.m.sources["fake"])
+	}
+	close(release)
+	h.send(<-late)
+	if h.m.sources["fake"] != newSrc || !oldSrc.closed || newSrc.closed {
+		t.Errorf("late old result: source new=%v, old closed=%v", h.m.sources["fake"] == newSrc, oldSrc.closed)
 	}
 }

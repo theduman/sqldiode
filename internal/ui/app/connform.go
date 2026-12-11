@@ -392,6 +392,8 @@ func (m *Model) saveForm(f *connForm) tea.Cmd {
 // dropConn disconnects and forgets everything loaded for a connection
 // (its buffers are closed), so it can reconnect with new settings.
 func (m *Model) dropConn(name string) {
+	m.connGen[name]++ // a connect still running is for the old settings
+	delete(m.connecting, name)
 	src, ok := m.sources[name]
 	if !ok {
 		return

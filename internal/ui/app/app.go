@@ -52,10 +52,13 @@ type Model struct {
 
 	sources    map[string]Source
 	connecting map[string]bool
-	spinning   bool   // a spinner tick is scheduled
-	active     string // active connection name
-	tables     map[string][]schema.Table
-	infos      map[string]*schema.TableInfo // conn\x00schema\x00table
+	// connGen goes up when a connection is dropped (edited, deleted or
+	// disconnected): a connect still running is for the old settings
+	connGen  map[string]int
+	spinning bool   // a spinner tick is scheduled
+	active   string // active connection name
+	tables   map[string][]schema.Table
+	infos    map[string]*schema.TableInfo // conn\x00schema\x00table
 
 	// sidebar
 	sideVisible bool
@@ -116,6 +119,7 @@ func New(opts Options) *Model {
 		opts:        opts,
 		sources:     map[string]Source{},
 		connecting:  map[string]bool{},
+		connGen:     map[string]int{},
 		tables:      map[string][]schema.Table{},
 		infos:       map[string]*schema.TableInfo{},
 		sideVisible: true,
@@ -131,18 +135,21 @@ func New(opts Options) *Model {
 
 type connectedMsg struct {
 	name string
+	gen  int // connGen when the connect started
 	src  Source
 	err  error
 }
 
 type tablesMsg struct {
 	conn   string
+	src    Source // the connection they were read from
 	tables []schema.Table
 	err    error
 }
 
 type infoMsg struct {
 	conn, schema, table string
+	src                 Source
 	info                *schema.TableInfo
 	err                 error
 }
@@ -217,12 +224,12 @@ func (m *Model) connect(name string) tea.Cmd {
 		return nil
 	}
 	m.connecting[name] = true
-	connect := m.opts.Connect
+	connect, gen := m.opts.Connect, m.connGen[name]
 	return tea.Batch(m.setMsg("connecting: "+name+" ("+c.Addr()+")…", false), func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		src, err := connect(ctx, c)
-		return connectedMsg{name: name, src: src, err: err}
+		return connectedMsg{name: name, gen: gen, src: src, err: err}
 	})
 }
 
@@ -233,7 +240,7 @@ func (m *Model) loadTables(conn string) tea.Cmd {
 	}
 	return func() tea.Msg {
 		t, err := src.Tables(context.Background())
-		return tablesMsg{conn: conn, tables: t, err: err}
+		return tablesMsg{conn: conn, src: src, tables: t, err: err}
 	}
 }
 
@@ -246,7 +253,7 @@ func (m *Model) loadInfo(conn, sc, t string) tea.Cmd {
 	}
 	return func() tea.Msg {
 		ti, err := src.TableInfo(context.Background(), sc, t)
-		return infoMsg{conn: conn, schema: sc, table: t, info: ti, err: err}
+		return infoMsg{conn: conn, schema: sc, table: t, src: src, info: ti, err: err}
 	}
 }
 
@@ -538,6 +545,13 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case connectedMsg:
+		if msg.gen != m.connGen[msg.name] {
+			// the settings changed (or it was removed) while connecting
+			if msg.src != nil {
+				_ = msg.src.Close()
+			}
+			return m, nil
+		}
 		delete(m.connecting, msg.name)
 		if msg.err != nil {
 			return m, m.setMsg(msg.name+": "+msg.err.Error(), true)
@@ -551,6 +565,9 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.setMsg(fmt.Sprintf("connected: %s (MySQL %s)", msg.name, info.Version), false))
 
 	case tablesMsg:
+		if m.sources[msg.conn] != msg.src {
+			return m, nil // disconnected or reconnected meanwhile
+		}
 		if msg.err != nil {
 			return m, m.setMsg("cannot list tables: "+msg.err.Error(), true)
 		}
@@ -574,6 +591,9 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case infoMsg:
+		if m.sources[msg.conn] != msg.src {
+			return m, nil // disconnected or reconnected meanwhile
+		}
 		if msg.err != nil {
 			return m, m.setMsg(msg.err.Error(), true)
 		}
