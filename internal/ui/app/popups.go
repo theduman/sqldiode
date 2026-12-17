@@ -166,6 +166,7 @@ func (m *Model) helpGroups() []keys.HelpGroup {
 		keys.HelpGroup{Title: "Commands", Rows: []keys.HelpRow{
 			{Keys: ":q", Desc: "Close the buffer (quit when none is open)"},
 			{Keys: ":qa", Desc: "Quit"},
+			{Keys: "ctrl-c ctrl-c", Desc: "Quit, from anywhere (once: cancel the running query)"},
 			{Keys: ":bd", Desc: "Close the buffer"},
 			{Keys: ":bn  :bp", Desc: "Next / previous buffer"},
 			{Keys: ":b N", Desc: "Go to buffer N"},

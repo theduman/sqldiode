@@ -428,6 +428,9 @@ func (m *Model) renderStatus() string {
 }
 
 func (m *Model) renderCmdLine() string {
+	if m.quitAsked() { // also while typing
+		return padTo(style.WarnText.Render(" "+m.msg), m.width)
+	}
 	switch m.mode {
 	case modeCommand, modeSearch:
 		return padTo(m.input.View(m.width, true, style.Base), m.width)

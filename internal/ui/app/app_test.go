@@ -873,6 +873,7 @@ func TestCancelRunningQuery(t *testing.T) {
 	}
 
 	// nothing running: ctrl+c quits
+	h.keys("ctrl+c") // asks first
 	_, cmd = h.m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	if cmd == nil {
 		t.Fatal("ctrl+c must quit when idle")

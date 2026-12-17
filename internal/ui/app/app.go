@@ -99,9 +99,10 @@ type Model struct {
 
 	popup any
 
-	msg    string
-	msgErr bool
-	msgSeq int
+	msg     string
+	msgErr  bool
+	msgSeq  int
+	quitSeq int // the message that asks for a second ctrl+c
 
 	lastClick struct {
 		at   time.Time

@@ -15,6 +15,7 @@ func (m *Model) handleMouse(msg tea.MouseMsg) tea.Cmd {
 	mm := msg.Mouse()
 	switch msg.(type) {
 	case tea.MouseClickMsg:
+		m.forgetQuit()
 		return m.click(mm)
 	case tea.MouseWheelMsg:
 		return m.wheel(mm)

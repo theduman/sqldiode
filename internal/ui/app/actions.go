@@ -39,8 +39,12 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 				return cmd
 			}
 		}
-		return tea.Quit
+		if m.quitAsked() {
+			return tea.Quit
+		}
+		return m.askQuit()
 	}
+	m.forgetQuit()
 	if m.popup != nil {
 		return m.popupKey(key, msg.Text)
 	}
@@ -282,6 +286,25 @@ func (m *Model) cancelRunning() (tea.Cmd, bool) {
 	}
 	b.cancelQueries()
 	return m.setMsg("query cancelled", false), true
+}
+
+// askQuit answers the first ctrl+c: it is easy to press by accident, so only
+// a second one quits, while the question is still on the screen. Any other key
+// or a click takes it back.
+func (m *Model) askQuit() tea.Cmd {
+	m.keyState.Reset()
+	m.whichKey = false
+	cmd := m.setMsg("press ctrl+c again to quit", false)
+	m.quitSeq = m.msgSeq
+	return cmd
+}
+
+func (m *Model) quitAsked() bool { return m.msg != "" && m.quitSeq == m.msgSeq }
+
+func (m *Model) forgetQuit() {
+	if m.quitAsked() {
+		m.msg = ""
+	}
 }
 
 func newInput(prompt string) textinput.Model { return textinput.New(prompt) }

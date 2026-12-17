@@ -59,6 +59,8 @@ Rows load a page at a time (`:limit N` changes the page size). `j` / `k` scroll;
 
 A query runs until the server finishes it. `esc` (or `ctrl-c`) cancels it, and the statement is stopped on the server with `KILL QUERY`, not just abandoned.
 
+With no query running, `ctrl-c` twice quits the app, from anywhere. `:qa` quits at once.
+
 ## Changing keys
 
 Press `?`, move to an action with `j` / `k` and press:
