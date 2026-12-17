@@ -59,6 +59,34 @@ Rows load a page at a time (`:limit N` changes the page size). `j` / `k` scroll;
 
 A query runs until the server finishes it. `esc` (or `ctrl-c`) cancels it, and the statement is stopped on the server with `KILL QUERY`, not just abandoned.
 
+## Changing keys
+
+Press `?`, move to an action with `j` / `k` and press:
+
+| Key | What it does |
+|-----|--------------|
+| `e` | Change its key: press the new key, or keys one after another (`g` `n`), then `⏎` |
+| `a` | Add a key and keep the ones it has |
+| `d` | Back to the default |
+| `x` | No key |
+
+A key that another action has is taken from it; the screen says from which one before you press `⏎`. The change works at once and is saved in `~/.config/sqldiode/keys.yaml` (or `$XDG_CONFIG_HOME/sqldiode/`), which holds only what you changed. You can also write that file yourself; it is read when sqldiode starts:
+
+```yaml
+leader: ","                 # instead of the space bar
+keys:
+  page.next: ctrl+n
+  page.prev: [ctrl+p, "["]  # more than one key
+  buf.close: leader q       # the leader, then q
+  down: e                   # in every view and the sidebar
+  refresh: none             # no key
+```
+
+- `sqldiode -keys` prints every action with its keys, in the format of the file. The names are also on the [Keys](keys.md) page.
+- A key is a character (`n`, `G`), a name (`enter`, `tab`, `space`, `backspace`, `delete`, `home`, `pgup`, `f5` …) or either with `ctrl+`, `alt+` or `shift+`. Put quotes around symbols: `"["`, `"/"`.
+- A line with a mistake is left out and the default stays. The status bar then shows `⚠ keys.yaml`, and `?` lists what is wrong.
+- The arrow keys, `esc` and `ctrl+c` always work, and `1`–`9` start a count (`3j`), so none of them can be given to another action. Keys inside lists, forms, pop-ups and while typing cannot be changed.
+
 ## Mouse
 
 Click to select, double-click for the record view, click a header to sort, scroll with the wheel (`shift` for sideways), scroll the tabs with the wheel or two fingers on the trackpad while the pointer is on them, middle-click a tab to close it, drag the sidebar edge to resize it. Hold `Option` (macOS) or `Shift` to select text with the terminal.

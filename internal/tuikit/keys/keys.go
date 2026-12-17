@@ -15,13 +15,28 @@ type Binding struct {
 	Action  string
 	Desc    string
 	Context string // "" = everywhere, otherwise a context name (e.g. "grid", "sidebar")
+
+	// Name is what the action is called in the keys file. Actions that do the
+	// same in different places ("down") share one, and so change together.
+	Name  string
+	Fixed bool // always works, whatever the user changes
 }
 
 type Map struct {
 	bindings []Binding
+	base     []Binding // the default bindings; nil when these are the defaults
+	cfg      Config    // what the user changed
 }
 
-func NewMap(bs ...Binding) *Map { return &Map{bindings: bs} }
+// NewMap makes a keymap. A binding without a name is called like its action.
+func NewMap(bs ...Binding) *Map {
+	for i := range bs {
+		if bs[i].Name == "" {
+			bs[i].Name = bs[i].Action
+		}
+	}
+	return &Map{bindings: bs}
+}
 
 // B is a small constructor: B("g t", "buf.next", "Next buffer", "").
 func B(seq, action, desc, context string) Binding {

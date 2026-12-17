@@ -34,6 +34,10 @@ type Options struct {
 	Notice      string // shown once at start (e.g. "no connections yet")
 	Now         func() time.Time
 	Store       ConnStore // where the connection form saves (default: the config file + OS keyring)
+
+	Keymap      *keys.Map                 // the default keys with the user's changes
+	KeyWarnings []string                  // mistakes in the keys file
+	SaveKeys    func([]keys.Change) error // where changed keys are saved (nil: only kept until the app closes)
 }
 
 type mode int
@@ -115,6 +119,9 @@ func New(opts Options) *Model {
 	if opts.Now == nil {
 		opts.Now = time.Now
 	}
+	if opts.Keymap == nil {
+		opts.Keymap = DefaultKeymap()
+	}
 	if opts.Store == nil {
 		opts.Store = FileStore(config.DefaultPath())
 	}
@@ -128,7 +135,7 @@ func New(opts Options) *Model {
 		sideVisible: true,
 		sideW:       30,
 		expanded:    map[string]bool{},
-		keymap:      defaultKeymap(),
+		keymap:      opts.Keymap,
 		width:       100,
 		height:      30,
 	}

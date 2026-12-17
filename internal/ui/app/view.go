@@ -185,10 +185,15 @@ func (m *Model) tabLabel(i int) string {
 	return s
 }
 
-const (
-	noTabs  = "  no buffers — ␣␣ opens a table  "
-	tabPlus = " + "
-)
+const tabPlus = " + "
+
+// noTabs is the tab line when nothing is open.
+func (m *Model) noTabs() string {
+	if k := m.keymap.Hint("find"); k != "" {
+		return "  no buffers — " + k + " opens a table  "
+	}
+	return "  no buffers  "
+}
 
 // tabSpot is where the current tab was when it was last scrolled into view.
 type tabSpot struct {
@@ -218,7 +223,7 @@ func (m *Model) tabLayout() []tabItem {
 			m.tabLeft = min(max(m.tabLeft, c.x1-avail), c.x0)
 		}
 	} else {
-		end = ansi.StringWidth(noTabs)
+		end = ansi.StringWidth(m.noTabs())
 	}
 	m.tabLeft = max(min(m.tabLeft, end-1-avail), 0)
 
@@ -246,7 +251,7 @@ func (m *Model) renderTabs() string {
 		b.WriteString(st.Render(m.tabLabel(i)) + " ")
 	}
 	if len(m.buffers) == 0 {
-		b.WriteString(style.Dim.Render(noTabs))
+		b.WriteString(style.Dim.Render(m.noTabs()))
 	}
 	w := items[len(items)-1].x0 - r.x // up to [+]
 	// The column before [+] stays empty.
@@ -361,15 +366,7 @@ func highlightIdents(s string) string {
 
 func (m *Model) renderWelcome(w, h int) []string {
 	lines := []string{"", style.Title.Render("  sqldiode") + style.Dim.Render("  — read-only MySQL browser"), ""}
-	tips := [][2]string{
-		{"␣␣", "find table"},
-		{"␣b", "buffer list"},
-		{"␣c", "choose connection"},
-		{"␣e", "toggle sidebar"},
-		{"?", "all keys"},
-		{":q", "quit"},
-	}
-	for _, t := range tips {
+	for _, t := range m.tips("find table") {
 		lines = append(lines, "    "+style.AccentS.Render(fmt.Sprintf("%-4s", t[0]))+"  "+style.Base.Render(t[1]))
 	}
 	return lines
@@ -421,7 +418,7 @@ func (m *Model) renderStatus() string {
 		}
 		right = st.Foreground(style.Yellow).Bold(true).Render(" " + pend + " ")
 	} else {
-		right = st.Foreground(style.FgDim).Render(" ␣ leader · ? help ")
+		right = m.keysHint()
 	}
 	gap := m.width - ansi.StringWidth(left) - ansi.StringWidth(right)
 	if gap < 0 {

@@ -2,122 +2,111 @@
 
 <!-- Generated from the help screen by TestKeysDoc (internal/ui/app/keysdoc_test.go). Do not edit by hand. -->
 
-The same list opens in sqldiode with `?`. `␣` is the space bar, the leader key: press it, and a hint shows the keys that can follow. Keys under a section such as *Sidebar* work while that part of the screen has the focus.
+The same list opens in sqldiode with `?`. `␣` is the space bar, the leader key: press it, and a hint shows the keys that can follow. Keys under a section such as *Sidebar* work while that part of the screen has the focus. Keys with a name in the last column can be changed, see [Changing keys](usage.md#changing-keys).
 
 ## ␣ Space (leader)
 
-| Keys | Action |
-|------|--------|
-| `␣␣` | Find table |
-| `␣b` | Buffer list (␣bN: buffer N) |
-| `␣c` | Choose connection |
-| `␣e` | Toggle sidebar |
-| `␣x` | Close buffer |
-| `␣f` | Edit WHERE (autocomplete) |
-| `␣o` | Edit ORDER BY |
-| `␣F` | Clear WHERE |
-| `␣O` | Clear ORDER BY |
-| `␣r` | Reload table list |
+| Keys | Action | Name in `keys.yaml` |
+|------|--------|------|
+| `␣` | Leader key: starts the keys below | `leader` |
+| `␣␣` | Find table | `find` |
+| `␣b` | Buffer list (a digit goes to that buffer) | `buffers` |
+| `␣c` | Choose connection | `connections` |
+| `␣e` | Toggle sidebar | `sidebar.toggle` |
+| `␣x` | Close buffer | `buf.close` |
+| `␣f` | Edit WHERE (autocomplete) | `where.edit` |
+| `␣o` | Edit ORDER BY | `order.edit` |
+| `␣F` | Clear WHERE | `where.clear` |
+| `␣O` | Clear ORDER BY | `order.clear` |
+| `␣r` | Reload table list | `reload` |
 
 ## g
 
-| Keys | Action |
-|------|--------|
-| `gt` | Next buffer (Ngt: buffer N) |
-| `gT` | Previous buffer |
-| `gg` | First row of page / Top |
-| `g<` | First page |
-| `g>` | Last page (counts rows first if needed) |
-| `gf` | Follow FK (new buffer) |
-| `gd` | Table structure (DDL) |
-| `gi` | Indexes |
-| `gC` | Exact row count |
+| Keys | Action | Name in `keys.yaml` |
+|------|--------|------|
+| `gt` | Next buffer (with a count: buffer N) | `buf.next` |
+| `gT` | Previous buffer | `buf.prev` |
+| `gg` | First row of page / Top | `top` |
+| `g<` | First page | `page.first` |
+| `g>` | Last page (counts rows first if needed) | `page.last` |
+| `gf` | Follow FK (new buffer) | `follow` |
+| `gd` | Table structure (DDL) | `ddl` |
+| `gi` | Indexes | `indexes` |
+| `gC` | Exact row count | `count` |
 
 ## y — copy
 
-| Keys | Action |
-|------|--------|
-| `yc` | Copy cell |
-| `yy` | Copy row as JSON / Copy text |
+| Keys | Action | Name in `keys.yaml` |
+|------|--------|------|
+| `yc` | Copy cell | `copy.value` |
+| `yy` | Copy row as JSON | `copy.row` |
+| `yy` | Copy text | `copy.text` |
 
 ## ctrl-w — focus
 
-| Keys | Action |
-|------|--------|
-| `<ctrl+w>h` | Focus: sidebar |
-| `<ctrl+w>l` | Focus: main area |
-| `<ctrl+w>w` | Switch focus |
+| Keys | Action | Name in `keys.yaml` |
+|------|--------|------|
+| `<ctrl+w>h` | Focus: sidebar | `focus.sidebar` |
+| `<ctrl+w>l` | Focus: main area | `focus.main` |
+| `<ctrl+w>w` | Switch focus | `focus.toggle` |
 
 ## General
 
-| Keys | Action |
-|------|--------|
-| `<ctrl+h>` | Focus: sidebar |
-| `<ctrl+l>` | Focus: main area |
-| `L` | Next buffer |
-| `H` | Previous buffer |
-| `:` | Command line |
-| `?` | Help |
-| `q` | Close buffer / quit |
-| `<esc>` | Cancel running query / clear search |
+| Keys | Action | Name in `keys.yaml` |
+|------|--------|------|
+| `<ctrl+h>` | Focus: sidebar | `focus.sidebar` |
+| `<ctrl+l>` | Focus: main area | `focus.main` |
+| `L` | Next buffer | `buf.next` |
+| `H` | Previous buffer | `buf.prev` |
+| `:` | Command line | `command` |
+| `?` | Help | `help` |
+| `q` | Close buffer / quit | `quit` |
+| `<esc>` | Cancel running query / clear search |  |
+
+## Grid · Sidebar · DDL / index buffer
+
+| Keys | Action | Name in `keys.yaml` |
+|------|--------|------|
+| `j ↓` | Down | `down` |
+| `k ↑` | Up | `up` |
+| `G` | Last row of page / Bottom | `bottom` |
+| `<ctrl+d>` | Half screen down | `half.down` |
+| `<ctrl+u>` | Half screen up | `half.up` |
 
 ## Grid · DDL / index buffer
 
-| Keys | Action |
-|------|--------|
-| `/` | Search page |
-| `n` | Next match |
-| `N` | Previous match |
+| Keys | Action | Name in `keys.yaml` |
+|------|--------|------|
+| `/` | Search | `search` |
+| `n` | Next match | `search.next` |
+| `N` | Previous match | `search.prev` |
 
 ## Grid
 
-| Keys | Action |
-|------|--------|
-| `h ←` | Left |
-| `j ↓` | Down |
-| `k ↑` | Up |
-| `l →` | Right |
-| `w` | Next column |
-| `b` | Previous column |
-| `0` | First column |
-| `$` | Last column |
-| `G` | Last row of page |
-| `<ctrl+d>` | Half screen down |
-| `<ctrl+u>` | Half screen up |
-| `<ctrl+f>` | Next page |
-| `<ctrl+b>` | Previous page |
-| `⏎` | Record view |
-| `s` | Sort by this column |
-| `=` | Add to WHERE: column = this value |
-| `K` | Column info + full value |
-| `r` | Refresh |
+| Keys | Action | Name in `keys.yaml` |
+|------|--------|------|
+| `h ←` | Left | `left` |
+| `l →` | Right | `right` |
+| `w` | Next column | `column.next` |
+| `b` | Previous column | `column.prev` |
+| `0` | First column | `column.first` |
+| `$` | Last column | `column.last` |
+| `<ctrl+f>` | Next page | `page.next` |
+| `<ctrl+b>` | Previous page | `page.prev` |
+| `⏎` | Record view | `record` |
+| `s` | Sort by this column | `sort.column` |
+| `=` | Add to WHERE: column = this value | `filter.value` |
+| `K` | Column info + full value | `value.info` |
+| `r` | Refresh | `refresh` |
 
 ## Sidebar
 
-| Keys | Action |
-|------|--------|
-| `j ↓` | Down |
-| `k ↑` | Up |
-| `⏎` | Open (table → buffer) |
-| `o` | Open |
-| `l` | Expand (columns) |
-| `→` | Expand |
-| `h` | Collapse / parent |
-| `←` | Collapse |
-| `G` | Bottom |
-| `<ctrl+d>` | Half screen down |
-| `<ctrl+u>` | Half screen up |
-| `x` | Disconnect (on a connection) |
-
-## DDL / index buffer
-
-| Keys | Action |
-|------|--------|
-| `j ↓` | Down |
-| `k ↑` | Up |
-| `<ctrl+d>` | Half screen down |
-| `<ctrl+u>` | Half screen up |
-| `G` | Bottom |
+| Keys | Action | Name in `keys.yaml` |
+|------|--------|------|
+| `⏎ o` | Open (table → buffer) | `sidebar.open` |
+| `l →` | Expand (columns) | `expand` |
+| `h ←` | Collapse / parent | `collapse` |
+| `x` | Disconnect (on a connection) | `disconnect` |
 
 ## Commands
 

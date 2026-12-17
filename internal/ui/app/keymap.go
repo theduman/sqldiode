@@ -8,12 +8,48 @@ const (
 	ctxText    = "text" // DDL and index buffers
 )
 
-func defaultKeymap() *keys.Map {
+// actionNames are the names in the keys file (keys.yaml) of the actions that
+// are not called by their own name there. Actions that do the same in
+// different places share one, and their keys change together. Renaming one
+// breaks the files of users who changed it.
+var actionNames = map[string]string{
+	"picker.tables": "find", "picker.buffers": "buffers", "picker.conns": "connections", "tables.reload": "reload",
+	"cmdline": "command", "esc": "cancel",
+	"move.left": "left", "move.down": "down", "move.up": "up", "move.right": "right",
+	"text.down": "down", "text.up": "up",
+	"tree.down": "down", "tree.up": "up", "tree.expand": "expand", "tree.collapse": "collapse",
+	"tree.open": "sidebar.open", "tree.disconnect": "disconnect",
+	"row.first": "top", "text.top": "top", "tree.top": "top",
+	"row.last": "bottom", "text.bottom": "bottom", "tree.bottom": "bottom",
+	"text.halfdown": "half.down", "tree.halfdown": "half.down", "text.halfup": "half.up", "tree.halfup": "half.up",
+	"col.next": "column.next", "col.prev": "column.prev", "col.first": "column.first", "col.last": "column.last",
+	"sort": "sort.column", "filter.quick": "filter.value", "count.exact": "count",
+	"fk.follow": "follow", "col.info": "value.info",
+	"yank.cell": "copy.value", "yank.row": "copy.row", "yank.text": "copy.text",
+}
+
+// DefaultKeymap is the keymap without the user's changes.
+func DefaultKeymap() *keys.Map {
+	bs := defaultBindings()
+	for i, b := range bs {
+		if b.Name == "" {
+			bs[i].Name = actionNames[b.Action]
+		}
+		// the arrows and esc always work, so that nobody locks themselves out
+		switch b.Keys[0] {
+		case "left", "right", "up", "down", "esc":
+			bs[i].Fixed = true
+		}
+	}
+	return keys.NewMap(bs...)
+}
+
+func defaultBindings() []keys.Binding {
 	b := keys.B
-	return keys.NewMap(
+	return []keys.Binding{
 		// global
 		b("space space", "picker.tables", "Find table", ""),
-		b("space b", "picker.buffers", "Buffer list (␣bN: buffer N)", ""),
+		b("space b", "picker.buffers", "Buffer list (a digit goes to that buffer)", ""),
 		b("space c", "picker.conns", "Choose connection", ""),
 		b("space e", "sidebar.toggle", "Toggle sidebar", ""),
 		b("space x", "buf.close", "Close buffer", ""),
@@ -27,7 +63,7 @@ func defaultKeymap() *keys.Map {
 		b("ctrl+w w", "focus.toggle", "Switch focus", ""),
 		b("ctrl+h", "focus.sidebar", "Focus: sidebar", ""),
 		b("ctrl+l", "focus.main", "Focus: main area", ""),
-		b("g t", "buf.next", "Next buffer (Ngt: buffer N)", ""),
+		b("g t", "buf.next", "Next buffer (with a count: buffer N)", ""),
 		b("g T", "buf.prev", "Previous buffer", ""),
 		b("L", "buf.next", "Next buffer", ""),
 		b("H", "buf.prev", "Previous buffer", ""),
@@ -57,7 +93,7 @@ func defaultKeymap() *keys.Map {
 		b("ctrl+b", "page.prev", "Previous page", ctxGrid),
 		b("g <", "page.first", "First page", ctxGrid),
 		b("g >", "page.last", "Last page (counts rows first if needed)", ctxGrid),
-		b("/", "search", "Search page", ctxGrid),
+		b("/", "search", "Search", ctxGrid),
 		b("n", "search.next", "Next match", ctxGrid),
 		b("N", "search.prev", "Previous match", ctxGrid),
 		b("enter", "record", "Record view", ctxGrid),
@@ -92,15 +128,15 @@ func defaultKeymap() *keys.Map {
 		b("down", "tree.down", "Down", ctxSidebar),
 		b("up", "tree.up", "Up", ctxSidebar),
 		b("enter", "tree.open", "Open (table → buffer)", ctxSidebar),
-		b("o", "tree.open", "Open", ctxSidebar),
+		b("o", "tree.open", "Open (table → buffer)", ctxSidebar),
 		b("l", "tree.expand", "Expand (columns)", ctxSidebar),
-		b("right", "tree.expand", "Expand", ctxSidebar),
+		b("right", "tree.expand", "Expand (columns)", ctxSidebar),
 		b("h", "tree.collapse", "Collapse / parent", ctxSidebar),
-		b("left", "tree.collapse", "Collapse", ctxSidebar),
+		b("left", "tree.collapse", "Collapse / parent", ctxSidebar),
 		b("g g", "tree.top", "Top", ctxSidebar),
 		b("G", "tree.bottom", "Bottom", ctxSidebar),
 		b("ctrl+d", "tree.halfdown", "Half screen down", ctxSidebar),
 		b("ctrl+u", "tree.halfup", "Half screen up", ctxSidebar),
 		b("x", "tree.disconnect", "Disconnect (on a connection)", ctxSidebar),
-	)
+	}
 }

@@ -20,6 +20,7 @@ type HelpGroup struct {
 type HelpRow struct {
 	Keys string // pretty, e.g. "␣␣" or "j ↓"
 	Desc string
+	Name string // the action's name in the keys file; "" when it is not in there
 }
 
 // Help groups the bindings for a help screen:
@@ -30,13 +31,14 @@ type HelpRow struct {
 //  2. single keys by the set of contexts they work in (global first, then
 //     keys shared by several contexts, then each context), with keys of the
 //     same action merged into one row ("j ↓  Down").
+//  3. actions the user left without a key.
 func (m *Map) Help(prefixes, contexts []Section) []HelpGroup {
 	var out []HelpGroup
 
 	// ---- sequences
 	type seq struct {
-		keys  string
-		descs []string
+		keys, name string
+		descs      []string
 	}
 	byPrefix := map[string][]*seq{}
 	var prefixSeen []string
@@ -46,10 +48,11 @@ func (m *Map) Help(prefixes, contexts []Section) []HelpGroup {
 			continue
 		}
 		k := Pretty(b.Keys)
-		s := index[k]
+		id := k + "\x00" + b.Name
+		s := index[id]
 		if s == nil {
-			s = &seq{keys: k}
-			index[k] = s
+			s = &seq{keys: k, name: b.Name}
+			index[id] = s
 			p := b.Keys[0]
 			if _, ok := byPrefix[p]; !ok {
 				prefixSeen = append(prefixSeen, p)
@@ -63,7 +66,7 @@ func (m *Map) Help(prefixes, contexts []Section) []HelpGroup {
 	addPrefix := func(title string, seqs []*seq) {
 		g := HelpGroup{Title: title}
 		for _, s := range seqs {
-			g.Rows = append(g.Rows, HelpRow{s.keys, strings.Join(s.descs, " / ")})
+			g.Rows = append(g.Rows, HelpRow{s.keys, strings.Join(s.descs, " / "), s.name})
 		}
 		out = append(out, g)
 	}
@@ -87,8 +90,8 @@ func (m *Map) Help(prefixes, contexts []Section) []HelpGroup {
 		order[c.Key], titles[c.Key] = i, c.Title
 	}
 	type single struct {
-		key, action, desc string
-		ctxs              []string
+		key, name   string
+		descs, ctxs []string
 	}
 	var singles []*single
 	byKey := map[string]*single{}
@@ -96,12 +99,15 @@ func (m *Map) Help(prefixes, contexts []Section) []HelpGroup {
 		if len(b.Keys) != 1 {
 			continue
 		}
-		id := b.Keys[0] + "\x00" + b.Action
+		id := b.Keys[0] + "\x00" + b.Name
 		s := byKey[id]
 		if s == nil {
-			s = &single{key: b.Keys[0], action: b.Action, desc: b.Desc}
+			s = &single{key: b.Keys[0], name: b.Name}
 			byKey[id] = s
 			singles = append(singles, s)
+		}
+		if !slices.Contains(s.descs, b.Desc) {
+			s.descs = append(s.descs, b.Desc)
 		}
 		if !slices.Contains(s.ctxs, b.Context) {
 			s.ctxs = append(s.ctxs, b.Context)
@@ -110,7 +116,7 @@ func (m *Map) Help(prefixes, contexts []Section) []HelpGroup {
 	type block struct {
 		ctxs []string
 		rows []HelpRow
-		acts map[string]int // action+desc → row index
+		acts map[string]int // name → row index
 	}
 	var blocks []*block
 	byCtxs := map[string]*block{}
@@ -124,12 +130,12 @@ func (m *Map) Help(prefixes, contexts []Section) []HelpGroup {
 			blocks = append(blocks, bl)
 		}
 		k := Pretty([]string{s.key})
-		if i, ok := bl.acts[s.action+"\x00"+s.desc]; ok {
+		if i, ok := bl.acts[s.name]; ok {
 			bl.rows[i].Keys += " " + k
 			continue
 		}
-		bl.acts[s.action+"\x00"+s.desc] = len(bl.rows)
-		bl.rows = append(bl.rows, HelpRow{k, s.desc})
+		bl.acts[s.name] = len(bl.rows)
+		bl.rows = append(bl.rows, HelpRow{k, strings.Join(s.descs, " / "), s.name})
 	}
 	// global first, then shared blocks, then single contexts in the given order
 	slices.SortStableFunc(blocks, func(a, b *block) int {
@@ -148,6 +154,17 @@ func (m *Map) Help(prefixes, contexts []Section) []HelpGroup {
 			names = append(names, titles[c])
 		}
 		out = append(out, HelpGroup{Title: strings.Join(names, " · "), Rows: bl.rows})
+	}
+
+	// ---- no key
+	none := HelpGroup{Title: "No key"}
+	for _, n := range m.Names() {
+		if len(m.CurrentKeys(n)) == 0 {
+			none.Rows = append(none.Rows, HelpRow{"—", m.Describe(n), n})
+		}
+	}
+	if none.Rows != nil {
+		out = append(out, none)
 	}
 	return out
 }

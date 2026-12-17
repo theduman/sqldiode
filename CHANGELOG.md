@@ -4,6 +4,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- Keys can be changed. On the help screen (`?`) press `e` on an action and then its new key; `a` adds a key, `d` goes back to the default, `x` leaves the action without a key. A key that is in use is taken from the other action, and the screen says so first. The changes are saved in `~/.config/sqldiode/keys.yaml`, which can also be written by hand, with another leader key if you like; a line with a mistake is left out and reported. `sqldiode -keys` prints every action with its keys.
 - `gi` opens the table's indexes in a tab, read-only: columns in order (with prefix length, `DESC` and expressions), unique, type, estimated distinct values, and whether the optimizer ignores it (invisible). `/` searches them and `yy` copies the text.
 - Fixed: `G` in the DDL buffer stopped one line before the end, so the last line of a long `CREATE TABLE` was never shown.
 - The tabs start above the main area instead of at the far left over the sidebar. When they do not fit, scroll them sideways with two fingers on the trackpad or with the mouse wheel while the pointer is on them; switching to a tab scrolls it into view. `+` stays visible at the right.

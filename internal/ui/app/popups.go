@@ -158,9 +158,10 @@ func (m *Model) openConnPicker() {
 // from it (TestKeysDoc), so the two cannot drift apart.
 func (m *Model) helpGroups() []keys.HelpGroup {
 	groups := m.keymap.Help(
-		[]keys.Section{{Key: "space", Title: "␣ Space (leader)"}, {Key: "g", Title: "g"}, {Key: "y", Title: "y — copy"}, {Key: "ctrl+w", Title: "ctrl-w — focus"}},
+		[]keys.Section{{Key: m.keymap.Leader(), Title: m.leaderTitle()}, {Key: "g", Title: "g"}, {Key: "y", Title: "y — copy"}, {Key: "ctrl+w", Title: "ctrl-w — focus"}},
 		[]keys.Section{{Key: "", Title: "General"}, {Key: ctxGrid, Title: "Grid"}, {Key: ctxSidebar, Title: "Sidebar"}, {Key: ctxText, Title: "DDL / index buffer"}},
 	)
+	groups = m.withLeader(groups)
 	groups = append(groups,
 		keys.HelpGroup{Title: "Commands", Rows: []keys.HelpRow{
 			{Keys: ":q", Desc: "Close the buffer (quit when none is open)"},
@@ -176,7 +177,7 @@ func (m *Model) helpGroups() []keys.HelpGroup {
 			{Keys: ":h", Desc: "This help"},
 		}},
 		keys.HelpGroup{Title: "Connections", Rows: []keys.HelpRow{
-			{Keys: "␣c", Desc: "Connection list (⏎ connects or switches)"},
+			{Keys: m.connHint(), Desc: "Connection list (⏎ connects or switches)"},
 			{Keys: "ctrl-a", Desc: "New connection (in the list)"},
 			{Keys: "ctrl-e", Desc: "Edit the selected connection (in the list)"},
 			{Keys: "ctrl-r", Desc: "Delete the selected connection: press twice (in the list)"},
@@ -196,27 +197,6 @@ func (m *Model) helpGroups() []keys.HelpGroup {
 		}},
 	)
 	return groups
-}
-
-func (m *Model) openHelp() {
-	groups := m.helpGroups()
-	keyW := 6
-	for _, g := range groups {
-		for _, r := range g.Rows {
-			keyW = max(keyW, min(ansi.StringWidth(r.Keys), 18))
-		}
-	}
-	var lines []string
-	for _, g := range groups {
-		lines = append(lines, style.Title.Render(g.Title))
-		for _, r := range g.Rows {
-			lines = append(lines, "  "+style.AccentS.Render(padTo(r.Keys, keyW))+"  "+r.Desc)
-		}
-		lines = append(lines, "")
-	}
-	lines = lines[:len(lines)-1] // no blank line after the last group
-	// the popup is min(96, width-4) wide with 4 cells of border/padding
-	m.popup = &textPopup{title: "Help", lines: wrapLines(lines, min(96, m.width-4)-4)}
 }
 
 func (m *Model) openColumnInfo(b *Buffer) {
@@ -252,7 +232,7 @@ func (m *Model) openColumnInfo(b *Buffer) {
 		add("Index", termtext.Line(fmt.Sprintf("%s (%s: %s)", ix.Name, kind, strings.Join(ix.Columns, ", "))))
 	}
 	if fk, ok := b.Info.FK(name); ok {
-		add("FK", termtext.Line(fmt.Sprintf("%s.%s(%s)  — gf to follow", fk.RefSchema, fk.RefTable, fk.RefColumn)))
+		add("FK", termtext.Line(fmt.Sprintf("%s.%s(%s)", fk.RefSchema, fk.RefTable, fk.RefColumn))+m.followHint())
 	}
 	if v, _, ok := b.curValue(); ok {
 		lines = append(lines, "", style.Muted.Render("Value"))
@@ -263,6 +243,13 @@ func (m *Model) openColumnInfo(b *Buffer) {
 		}
 	}
 	m.popup = &textPopup{title: "Column: " + termtext.Line(name), lines: lines}
+}
+
+func (m *Model) followHint() string {
+	if k := m.keymap.Hint("follow"); k != "" {
+		return "  — " + k + " to follow"
+	}
+	return ""
 }
 
 func prettyValue(s string, _ any) []string {
@@ -289,6 +276,8 @@ func (m *Model) popupRect() rect {
 		h = min(len(p.lines)+2, m.height-2)
 	case *connForm:
 		w, h = m.formSize(p)
+	case *helpPopup:
+		h = min(len(m.helpLines(p, w-4))+2+helpFooter, m.height-2)
 	}
 	return rect{(m.width - w) / 2, max((m.height-h)/2, 0), w, h}
 }
@@ -302,6 +291,8 @@ func (m *Model) renderPopup() (string, rect) {
 		return renderTextBox(p.title, p.lines, &p.scroll, r.w, r.h), r
 	case *connForm:
 		return m.renderForm(p, r.w, r.h), r
+	case *helpPopup:
+		return m.renderHelp(p, r.w, r.h), r
 	case *recordPopup:
 		b, _ := m.bufByID(p.bufID)
 		if b == nil {
@@ -371,6 +362,8 @@ func (m *Model) popupKey(key, text string) tea.Cmd {
 	switch p := m.popup.(type) {
 	case *connForm:
 		return m.formKey(p, key, text)
+	case *helpPopup:
+		return m.helpKey(p, key)
 	case *pickerPopup:
 		if p.kind == pkConns && key == "ctrl+r" {
 			it, ok := p.p.Selected()

@@ -18,6 +18,7 @@ import (
 
 	"github.com/theduman/sqldiode/internal/config"
 	"github.com/theduman/sqldiode/internal/mcpserver"
+	"github.com/theduman/sqldiode/internal/tuikit/keys"
 	"github.com/theduman/sqldiode/internal/ui/app"
 )
 
@@ -28,6 +29,7 @@ const usage = `usage:
                                     serve connections to AI agents (MCP over stdio, read-only):
                                     the named ones, or with no names the ones with MCP on
 
+  %[1]s -keys                       print every action with its keys
   %[1]s -version                    print the version
 
 flags:
@@ -51,6 +53,7 @@ func appVersion() string {
 func main() {
 	cfgPath := flag.String("config", config.DefaultPath(), "connections file")
 	showVersion := flag.Bool("version", false, "print the version and exit")
+	showKeys := flag.Bool("keys", false, "print every action with its keys (the format of "+config.KeysPath()+") and exit")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, usage, config.AppName)
 		flag.PrintDefaults()
@@ -58,6 +61,14 @@ func main() {
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(config.AppName, appVersion())
+		return
+	}
+	if *showKeys {
+		keymap, warns := loadKeymap()
+		for _, w := range warns {
+			fmt.Fprintln(os.Stderr, "warning: keys.yaml:", w)
+		}
+		fmt.Print(config.KeysList(keymap))
 		return
 	}
 
@@ -92,7 +103,12 @@ func main() {
 		return
 	}
 
-	opts := app.Options{Conns: conns, Notice: notice, Store: app.FileStore(*cfgPath)}
+	keymap, warns := loadKeymap()
+	if len(warns) > 0 && notice == "" {
+		notice = "keys.yaml: " + warns[0]
+	}
+	opts := app.Options{Conns: conns, Notice: notice, Store: app.FileStore(*cfgPath), Keymap: keymap, KeyWarnings: warns,
+		SaveKeys: func(cs []keys.Change) error { return config.SaveKeys(config.KeysPath(), cs) }}
 	if len(args) > 0 {
 		opts.InitialConn = args[0]
 	}
@@ -100,6 +116,14 @@ func main() {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
+}
+
+// loadKeymap returns the keys with the changes of the user's keys file, and
+// what is wrong in that file.
+func loadKeymap() (*keys.Map, []string) {
+	cfg, warns := config.LoadKeys(config.KeysPath())
+	m, more := app.DefaultKeymap().Apply(cfg)
+	return m, append(warns, more...)
 }
 
 func setPassword(name string) error {

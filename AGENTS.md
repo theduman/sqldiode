@@ -15,7 +15,7 @@ sqldiode is a read-only terminal browser for MySQL 8+ with a built-in MCP server
 | `internal/mcpserver` | MCP tools: `list_connections`, `list_tables`, `describe_table`, `query` |
 | `internal/ui/app` | Bubble Tea model: buffers, sidebar, popups, keys, mouse |
 | `internal/tuikit` | Reusable UI pieces: grid, picker, keys, textinput, style |
-| `internal/config` | `~/.config/sqldiode/connections.yaml`; passwords live in the OS keyring, never in the file |
+| `internal/config` | `~/.config/sqldiode/connections.yaml`; passwords live in the OS keyring, never in the file. `keysfile.go`: `keys.yaml`, the keys the user changed |
 | `internal/testdb` | Test-only helpers: throw-away `apptest_*` databases, attack lists, snapshots |
 | `docs/`, `mkdocs.yml` | User documentation (MkDocs Material, published to GitHub Pages by `.github/workflows/docs.yml`). `docs/keys.md` is generated from the help screen: `UPDATE_DOCS=1 go test ./internal/ui/app -run TestKeysDoc` |
 
@@ -51,6 +51,7 @@ Tests only touch databases and users named `apptest_*` and drop them afterwards.
 - Go version and toolchain are pinned in `go.mod`; keep `go mod tidy` clean.
 - Errors and UI text are short and say what to do next. No panics in non-test code.
 - Keep the TUI keys vim-like and consistent with the sister project mongodiode; the help screen (`?`) is generated from `internal/ui/app/keymap.go`.
+- The action names in `keys.yaml` (`actionNames` in `keymap.go`, else the action itself) are in users' files: do not rename them, and use the same name in both apps. Hints on the screen take the key from `keymap.Hint(name)`, never a fixed one.
 - Update `README.md`, the pages in `docs/` and `CHANGELOG.md` with every user-visible change. Check the docs with `mkdocs build --strict`.
 
 ## Pull requests

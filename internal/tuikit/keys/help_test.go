@@ -25,13 +25,13 @@ func TestHelpGroups(t *testing.T) {
 		[]Section{{"", "General"}, {"table", "Table"}, {"tree", "Tree"}},
 	)
 	want := []HelpGroup{
-		{"g", []HelpRow{{"gt", "Next buffer"}, {"gg", "First row / Top"}}},
-		{"␣ Space", []HelpRow{{"␣␣", "Find"}, {"␣b", "Buffers"}}},
-		{"y", []HelpRow{{"yy", "Copy"}}},
-		{"General", []HelpRow{{"?", "Help"}}},
-		{"Table · Tree", []HelpRow{{"<ctrl+f>", "Next page"}}},
-		{"Table", []HelpRow{{"j ↓", "Down"}}},
-		{"Tree", []HelpRow{{"h", "Collapse"}}},
+		{"g", []HelpRow{{"gt", "Next buffer", "buf.next"}, {"gg", "First row / Top", "top"}}},
+		{"␣ Space", []HelpRow{{"␣␣", "Find", "find"}, {"␣b", "Buffers", "buffers"}}},
+		{"y", []HelpRow{{"yy", "Copy", "yank"}}},
+		{"General", []HelpRow{{"?", "Help", "help"}}},
+		{"Table · Tree", []HelpRow{{"<ctrl+f>", "Next page", "page.next"}}},
+		{"Table", []HelpRow{{"j ↓", "Down", "down"}}},
+		{"Tree", []HelpRow{{"h", "Collapse", "collapse"}}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
