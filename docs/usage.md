@@ -13,7 +13,7 @@ Press `?` at any time for every key; the same list is on the [Keys](keys.md) pag
 | Area | What it shows |
 |------|---------------|
 | Title bar | Active connection and database, TLS / RW badges, MySQL version |
-| Tabs | One tab (buffer) per opened table; a spinner (`⠹`) while a query runs |
+| Tabs | One tab (buffer) per opened table, above the main area; a spinner (`⠹`) while a query runs |
 | Sidebar | Every open connection as a tree: databases → tables (with estimated rows) → columns (type, PK / FK) |
 | Main area | The rows of the current tab, with the `WHERE` / `ORDER BY` bar above |
 | Status bar | Mode, tab, row range, query time, search term with `[current/total]` |
@@ -61,4 +61,4 @@ A query runs until the server finishes it. `esc` (or `ctrl-c`) cancels it, and t
 
 ## Mouse
 
-Click to select, double-click for the record view, click a header to sort, scroll with the wheel (`shift` for sideways), middle-click a tab to close it, drag the sidebar edge to resize it. Hold `Option` (macOS) or `Shift` to select text with the terminal.
+Click to select, double-click for the record view, click a header to sort, scroll with the wheel (`shift` for sideways), scroll the tabs with the wheel or two fingers on the trackpad while the pointer is on them, middle-click a tab to close it, drag the sidebar edge to resize it. Hold `Option` (macOS) or `Shift` to select text with the terminal.

@@ -235,6 +235,10 @@ func (m *Model) wheel(mm tea.Mouse) tea.Cmd {
 	if !up && !down && !horizontal {
 		return nil
 	}
+	if mm.Y == tabsY {
+		m.tabLeft = max(m.tabLeft+d, 0) // tabLayout keeps it within the strip
+		return nil
+	}
 	if sr := m.sideRect(); m.sideVisible && sr.contains(mm.X, mm.Y) {
 		nodes := m.sideNodes()
 		m.sideCursor += d

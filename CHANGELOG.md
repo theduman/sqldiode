@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - `gi` opens the table's indexes in a tab, read-only: columns in order (with prefix length, `DESC` and expressions), unique, type, estimated distinct values, and whether the optimizer ignores it (invisible). `/` searches them and `yy` copies the text.
 - Fixed: `G` in the DDL buffer stopped one line before the end, so the last line of a long `CREATE TABLE` was never shown.
+- The tabs start above the main area instead of at the far left over the sidebar. When they do not fit, scroll them sideways with two fingers on the trackpad or with the mouse wheel while the pointer is on them; switching to a tab scrolls it into view. `+` stays visible at the right.
+- Fixed: with no tab open, clicking `+` did nothing.
 
 ## [1.1.0] - 2026-12-11
 

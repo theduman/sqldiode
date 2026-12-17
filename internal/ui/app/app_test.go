@@ -553,7 +553,7 @@ func TestMouse(t *testing.T) {
 	h.run(h.m.openTable("fake", "shop", "orders", false, ""))
 	h.run(h.m.openTable("fake", "shop", "users", false, ""))
 	// click the first tab
-	h.click(2, tabsY)
+	h.click(h.m.mainRect().x+2, tabsY)
 	if h.m.cur != 0 {
 		t.Fatalf("tab click: cur=%d", h.m.cur)
 	}
@@ -583,7 +583,7 @@ func TestMouse(t *testing.T) {
 		t.Errorf("outside click should close popup")
 	}
 	// middle click on a tab closes it
-	h.send(tea.MouseClickMsg{X: 2, Y: tabsY, Button: tea.MouseMiddle})
+	h.send(tea.MouseClickMsg{X: h.m.mainRect().x + 2, Y: tabsY, Button: tea.MouseMiddle})
 	if len(h.m.buffers) != 1 {
 		t.Errorf("middle click should close tab")
 	}
