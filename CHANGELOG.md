@@ -6,6 +6,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - `gi` opens the table's indexes in a tab, read-only: columns in order (with prefix length, `DESC` and expressions), unique, type, estimated distinct values, and whether the optimizer ignores it (invisible). `/` searches them and `yy` copies the text.
 - Fixed: `G` in the DDL buffer stopped one line before the end, so the last line of a long `CREATE TABLE` was never shown.
+
+## [1.1.0] - 2026-12-11
+
 - Fixed: `gf` on a foreign key over several columns filtered the target table on the cursor's column only, so rows that shared just that part matched too. It now matches all columns of the key, from the same row.
 - Editing a connection: when the host, port or user changes and the password field is left empty, the saved password is no longer sent to the new target, neither by "test connection" nor after saving (it is removed). The form says so; type the password again, or leave it empty for none.
 - The title bar tells a checked certificate from an unchecked one: `TLS ✓` with `verify` / `verify-ca`, a yellow `TLS (unverified)` for a remote connection with `preferred` (encrypted, certificate not checked). Before, both showed the same green `TLS`. The default stays `preferred`.
@@ -24,6 +27,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Light terminal themes: the colors follow the terminal's background, with a light palette for light backgrounds (dark stays the default when the terminal does not report its background).
 - `NO_COLOR` and terminals without colors: the cursor, the active tab and badges are drawn in reverse video and selected rows underlined, so they stay visible without background colors.
 - TLS mode `verify-ca`: checks the server certificate against `caFile` but not the host name (like `mysql --ssl-mode=VERIFY_CA`), so servers with MySQL's auto-generated certificate can be verified with their `ca.pem`.
+- MCP: an unreachable server no longer makes calls to the other connections wait until the call times out. In the app, listing tables and loading their details stop after 30 seconds with an error instead of loading forever.
+- Fixed: a connect still running when its connection was edited, deleted or disconnected came back later and was used with the new settings. The late result is now ignored and the new settings connect.
+- Fixed: when saving the connections file failed, a newly typed password stayed in the keyring next to the old settings. The previous password is now put back.
+- Built with Go 1.26.12, which fixes three vulnerabilities in `net/http` (GO-2026-7049, GO-2026-7051, GO-2026-7052).
 
 ## [1.0.1] - 2026-12-09
 
@@ -40,5 +47,6 @@ First public release.
 - `ctrl-r` (twice) in the connection list deletes a connection and its saved password.
 - TLS defaults to `preferred` (encrypted, certificate not checked, like the `mysql` client), so servers with MySQL's auto-generated certificate connect; `verify` checks the certificate.
 
+[1.1.0]: https://github.com/theduman/sqldiode/releases/tag/v1.1.0
 [1.0.1]: https://github.com/theduman/sqldiode/releases/tag/v1.0.1
 [1.0.0]: https://github.com/theduman/sqldiode/releases/tag/v1.0.0
