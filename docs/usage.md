@@ -48,11 +48,12 @@ Rows load a page at a time (`:limit N` changes the page size). `j` / `k` scroll;
 | `K` | Column info (type, null, default, key) and the full value |
 | `gf` | Follow the foreign key under the cursor to the referenced row, in a new tab |
 | `gd` | The table's `CREATE TABLE` |
+| `gi` | The table's indexes: columns (prefix length, `DESC`, expressions), unique, type, cardinality, invisible, comment |
 | `yc` / `yy` | Copy the cell / the row as JSON |
 
 ## Search
 
-`/` searches the loaded page, in the grid and in the `CREATE TABLE` view. Matches light up while you type; `n` / `N` jump to the next / previous one, and the status bar shows `/term [3/12]`. `esc` or `:noh` clears it.
+`/` searches the loaded page, in the grid and in the `CREATE TABLE` and index views. Matches light up while you type; `n` / `N` jump to the next / previous one, and the status bar shows `/term [3/12]`. `esc` or `:noh` clears it.
 
 ## Long queries
 

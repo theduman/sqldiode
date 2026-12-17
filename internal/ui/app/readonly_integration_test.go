@@ -82,6 +82,9 @@ func TestTypedFiltersChangeNothing(t *testing.T) {
 		if _, err := src.DDL(ctx, env.Schema, tbl); err == nil {
 			t.Errorf("DDL of %q must fail", tbl)
 		}
+		if ix, err := src.Indexes(ctx, env.Schema, tbl); err != nil || len(ix) != 0 { // the name is a parameter
+			t.Errorf("indexes of %q: %v %v", tbl, ix, err)
+		}
 	}
 
 	// the same through the app: the WHERE / ORDER BY fields of a buffer

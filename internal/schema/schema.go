@@ -52,6 +52,17 @@ type Index struct {
 	Columns []string
 }
 
+// IndexDetail is everything the index buffer shows about one index.
+type IndexDetail struct {
+	Name        string
+	Type        string // BTREE, FULLTEXT, …
+	Unique      bool
+	Visible     bool
+	Columns     []string // as in the DDL: name, name(10), name DESC, (expression)
+	Cardinality int64    // estimated distinct values; -1 = unknown
+	Comment     string
+}
+
 type TableInfo struct {
 	Columns []Column
 	FKs     []ForeignKey
@@ -235,6 +246,45 @@ ORDER BY INDEX_NAME = 'PRIMARY' DESC, INDEX_NAME, SEQ_IN_INDEX`, schemaName, tab
 	l.infos[key] = ti
 	l.mu.Unlock()
 	return ti, nil
+}
+
+// Indexes reads the details of a table's indexes. Unlike Info it is not
+// cached: the cardinality changes.
+func (l *Loader) Indexes(ctx context.Context, schemaName, table string) ([]IndexDetail, error) {
+	res, err := l.db.Query(ctx, `SELECT INDEX_NAME AS i, NON_UNIQUE AS nu, INDEX_TYPE AS t, IS_VISIBLE AS v, INDEX_COMMENT AS c,
+  COLUMN_NAME AS n, EXPRESSION AS e, SUB_PART AS p, COLLATION AS o, CARDINALITY AS d
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+ORDER BY INDEX_NAME = 'PRIMARY' DESC, INDEX_NAME, SEQ_IN_INDEX`, schemaName, table)
+	if err != nil {
+		return nil, err
+	}
+	var out []IndexDetail
+	for _, r := range res.Rows {
+		n := len(out)
+		if n == 0 || out[n-1].Name != r[0].S {
+			out = append(out, IndexDetail{Name: r[0].S, Unique: r[1].S == "0", Type: r[2].S, Visible: r[3].S == "YES", Comment: r[4].S})
+			n++
+		}
+		col := r[5].S
+		if r[5].Null {
+			col = "(" + r[6].S + ")"
+		}
+		if !r[7].Null {
+			col += "(" + r[7].S + ")"
+		}
+		if r[8].S == "D" {
+			col += " DESC"
+		}
+		ix := &out[n-1]
+		ix.Columns = append(ix.Columns, col)
+		// each row counts the columns up to it: the last one is the index's
+		ix.Cardinality = -1
+		if !r[9].Null {
+			ix.Cardinality, _ = strconv.ParseInt(r[9].S, 10, 64)
+		}
+	}
+	return out, nil
 }
 
 // DDL returns SHOW CREATE TABLE output.

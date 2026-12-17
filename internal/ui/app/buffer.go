@@ -18,6 +18,7 @@ type bufKind int
 const (
 	kindData bufKind = iota
 	kindDDL
+	kindIndexes
 )
 
 type cursorPlacement int
@@ -68,9 +69,9 @@ type Buffer struct {
 	loadCancel, countCancel context.CancelFunc
 	gotoLast                bool // jump to the last page when the count arrives
 
-	Lines  []string // DDL buffer text
+	Lines  []string // DDL / index buffer text
 	Scroll int
-	// TextHit is 1 + the DDL line of the current search match; 0 = none
+	// TextHit is 1 + the line of the current search match; 0 = none
 	TextHit int
 }
 
@@ -78,6 +79,9 @@ func (b *Buffer) Title() string {
 	name := b.Table
 	if b.Kind == kindDDL {
 		name = "DDL " + b.Table
+	}
+	if b.Kind == kindIndexes {
+		name = "Indexes " + b.Table
 	}
 	if b.Dup > 1 {
 		name += fmt.Sprintf(" (%d)", b.Dup)
@@ -164,7 +168,7 @@ func (b *Buffer) cancelQueries() {
 
 // rangeText renders "101–200 of ~12.4K".
 func (b *Buffer) rangeText() string {
-	if b.Kind == kindDDL {
+	if b.Kind != kindData {
 		return ""
 	}
 	if len(b.Rows) == 0 {

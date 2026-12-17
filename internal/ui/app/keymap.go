@@ -5,7 +5,7 @@ import "github.com/theduman/sqldiode/internal/tuikit/keys"
 const (
 	ctxGrid    = "grid"
 	ctxSidebar = "sidebar"
-	ctxText    = "text" // DDL buffer
+	ctxText    = "text" // DDL and index buffers
 )
 
 func defaultKeymap() *keys.Map {
@@ -66,12 +66,13 @@ func defaultKeymap() *keys.Map {
 		b("g f", "fk.follow", "Follow FK (new buffer)", ctxGrid),
 		b("K", "col.info", "Column info + full value", ctxGrid),
 		b("g d", "ddl", "Table structure (DDL)", ctxGrid),
+		b("g i", "indexes", "Indexes", ctxGrid),
 		b("y c", "yank.cell", "Copy cell", ctxGrid),
 		b("y y", "yank.row", "Copy row as JSON", ctxGrid),
 		b("r", "refresh", "Refresh", ctxGrid),
 		b("g C", "count.exact", "Exact row count", ctxGrid),
 
-		// DDL / text buffer
+		// DDL / index buffer
 		b("j", "text.down", "Down", ctxText),
 		b("k", "text.up", "Up", ctxText),
 		b("down", "text.down", "Down", ctxText),
@@ -83,7 +84,7 @@ func defaultKeymap() *keys.Map {
 		b("/", "search", "Search", ctxText),
 		b("n", "search.next", "Next match", ctxText),
 		b("N", "search.prev", "Previous match", ctxText),
-		b("y y", "yank.ddl", "Copy DDL", ctxText),
+		b("y y", "yank.text", "Copy text", ctxText),
 
 		// sidebar
 		b("j", "tree.down", "Down", ctxSidebar),

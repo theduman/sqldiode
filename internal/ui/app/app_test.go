@@ -132,6 +132,14 @@ func (f *fakeSource) Count(ctx context.Context, _ query.Select) (int64, error) {
 func (f *fakeSource) DDL(context.Context, string, string) (string, error) {
 	return "CREATE TABLE `x` (\n  `id` int\n)", nil
 }
+func (f *fakeSource) Indexes(context.Context, string, string) ([]schema.IndexDetail, error) {
+	var out []schema.IndexDetail
+	for i := range 10 {
+		out = append(out, schema.IndexDetail{Name: fmt.Sprint("ix", i), Type: "BTREE", Unique: i == 0, Visible: i != 9,
+			Columns: []string{"a", "b DESC"}, Cardinality: 12400})
+	}
+	return out, nil
+}
 
 // ---------------------------------------------------------------- harness
 

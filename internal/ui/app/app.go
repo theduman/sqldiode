@@ -169,7 +169,7 @@ type countMsg struct {
 	err   error
 }
 
-type ddlMsg struct {
+type textMsg struct {
 	bufID int
 	text  string
 	err   error
@@ -640,7 +640,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, m.setMsg(fmt.Sprintf("%s: %d rows", b.Table, msg.n), false)
 
-	case ddlMsg:
+	case textMsg:
 		b, _ := m.bufByID(msg.bufID)
 		if b == nil {
 			return m, nil

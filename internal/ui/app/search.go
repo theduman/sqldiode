@@ -10,7 +10,8 @@ import (
 	"github.com/theduman/sqldiode/internal/tuikit/style"
 )
 
-// Search (/, n, N) works on the grid's current page and in the DDL buffer.
+// Search (/, n, N) works on the grid's current page and in the DDL and index
+// buffers.
 
 // searchRe matches the search term, ignoring case; nil when there is none.
 func (m *Model) searchRe() *regexp.Regexp {
@@ -33,7 +34,7 @@ func (m *Model) searchTerm() string {
 
 // searchNext jumps to the next (dir 1) or previous (dir -1) match.
 func (m *Model) searchNext(b *Buffer, dir int) tea.Cmd {
-	if b.Kind == kindDDL {
+	if b.Kind != kindData {
 		return m.jumpText(b, dir)
 	}
 	return m.jumpSearch(b, dir)
@@ -43,7 +44,7 @@ func (m *Model) searchNext(b *Buffer, dir int) tea.Cmd {
 // matches, like Neovim's [3/12]. cur counts the matches up to the cursor, so
 // it is 0 before the first one.
 func (m *Model) searchCount(b *Buffer) (cur, total int) {
-	if b.Kind == kindDDL {
+	if b.Kind != kindData {
 		re := m.searchRe()
 		if re == nil {
 			return 0, 0
@@ -81,7 +82,7 @@ func (m *Model) searchCount(b *Buffer) (cur, total int) {
 
 func searchCountText(cur, total int) string { return fmt.Sprintf("[%d/%d]", cur, total) }
 
-// jumpText moves to the next DDL line with a match, scrolling it into view.
+// jumpText moves to the next line with a match, scrolling it into view.
 func (m *Model) jumpText(b *Buffer, dir int) tea.Cmd {
 	re := m.searchRe()
 	n := len(b.Lines)
@@ -103,7 +104,7 @@ func (m *Model) jumpText(b *Buffer, dir int) tea.Cmd {
 		}
 		b.TextHit = idx + 1
 		if idx < b.Scroll || idx >= b.Scroll+h {
-			b.Scroll = max(0, min(idx-h/3, max(n-m.bodyHeight(), 0)))
+			b.Scroll = max(0, min(idx-h/3, max(n-h, 0)))
 		}
 		return nil
 	}

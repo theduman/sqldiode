@@ -20,7 +20,7 @@ func (m *Model) keyContext() string {
 	if m.focusSide && m.sideVisible {
 		return ctxSidebar
 	}
-	if b := m.curBuf(); b != nil && b.Kind == kindDDL {
+	if b := m.curBuf(); b != nil && b.Kind != kindData {
 		return ctxText
 	}
 	return ctxGrid
@@ -140,13 +140,13 @@ func (m *Model) do(action string, count int) tea.Cmd {
 		"tree.open", "tree.expand", "tree.collapse", "tree.disconnect":
 		return m.treeAction(action, n)
 
-	// ---- DDL text buffer
+	// ---- DDL / index buffer
 	case "text.down", "text.up", "text.halfdown", "text.halfup", "text.top", "text.bottom":
 		if b != nil {
 			m.textScroll(b, action, n)
 		}
 	case "search", "search.next", "search.prev":
-		if b != nil && b.Kind == kindDDL {
+		if b != nil && b.Kind != kindData {
 			switch action {
 			case "search":
 				m.mode, m.input = modeSearch, newInput("/")
@@ -157,9 +157,9 @@ func (m *Model) do(action string, count int) tea.Cmd {
 			}
 			return nil
 		}
-	case "yank.ddl":
-		if b != nil && b.Kind == kindDDL {
-			return m.copy(strings.Join(b.Lines, "\n"), "DDL copied")
+	case "yank.text":
+		if b != nil && b.Kind != kindData {
+			return m.copy(strings.Join(b.Lines, "\n"), "text copied")
 		}
 	}
 
@@ -251,7 +251,9 @@ func (m *Model) do(action string, count int) tea.Cmd {
 	case "col.info":
 		m.openColumnInfo(b)
 	case "ddl":
-		return m.openDDL(b)
+		return m.openText(b, kindDDL)
+	case "indexes":
+		return m.openText(b, kindIndexes)
 	case "yank.cell":
 		if v, _, ok := b.curValue(); ok {
 			if v.Null {
@@ -416,30 +418,35 @@ func (m *Model) followFK(b *Buffer) tea.Cmd {
 	return m.openTable(b.Conn, fk.RefSchema, fk.RefTable, true, strings.Join(conds, " AND "))
 }
 
-func (m *Model) openDDL(b *Buffer) tea.Cmd {
+// openText opens the table's DDL or index buffer, or switches to it.
+func (m *Model) openText(b *Buffer, kind bufKind) tea.Cmd {
 	src := m.sources[b.Conn]
 	if src == nil {
 		return nil
 	}
 	for i, x := range m.buffers {
-		if x.Kind == kindDDL && x.Conn == b.Conn && x.Schema == b.Schema && x.Table == b.Table {
+		if x.Kind == kind && x.Conn == b.Conn && x.Schema == b.Schema && x.Table == b.Table {
 			m.switchTo(i)
 			return nil
 		}
 	}
 	m.nextID++
-	d := &Buffer{ID: m.nextID, Conn: b.Conn, Schema: b.Schema, Table: b.Table, Kind: kindDDL, Loading: true, Total: -1}
+	d := &Buffer{ID: m.nextID, Conn: b.Conn, Schema: b.Schema, Table: b.Table, Kind: kind, Loading: true, Total: -1}
 	m.buffers = append(m.buffers, d)
 	m.switchTo(len(m.buffers) - 1)
 	id, sc, t := d.ID, d.Schema, d.Table
 	return func() tea.Msg {
+		if kind == kindIndexes {
+			ixs, err := src.Indexes(context.Background(), sc, t)
+			return textMsg{bufID: id, text: indexText(ixs), err: err}
+		}
 		text, err := src.DDL(context.Background(), sc, t)
-		return ddlMsg{bufID: id, text: text, err: err}
+		return textMsg{bufID: id, text: text, err: err}
 	}
 }
 
 func (m *Model) textScroll(b *Buffer, action string, n int) {
-	h := max(m.bodyHeight(), 1)
+	h := max(m.bodyHeight()-1, 1) // lines shown under the title
 	maxScroll := max(len(b.Lines)-h, 0)
 	switch action {
 	case "text.down":

@@ -47,6 +47,9 @@ func (evilSource) Count(context.Context, query.Select) (int64, error) {
 func (evilSource) DDL(context.Context, string, string) (string, error) {
 	return "CREATE TABLE `t` (\n  `c` varchar(9) COMMENT '" + evil + "'\n)", nil
 }
+func (evilSource) Indexes(context.Context, string, string) ([]schema.IndexDetail, error) {
+	return []schema.IndexDetail{{Name: "i" + evil, Type: "t" + evil, Columns: []string{"c" + evil}, Comment: evil}}, nil
+}
 
 // checkScreen fails when the rendered screen holds anything but text, \n
 // and SGR, or the evil color (SGR is allowed, but not from the database).
@@ -106,6 +109,11 @@ func TestDatabaseTextCannotSteerTheTerminal(t *testing.T) {
 
 	h.keys("g", "d")
 	checkScreen(t, "DDL", h.m.render())
+	h.keys("q", "g", "i")
+	if b := h.m.curBuf(); b.Kind != kindIndexes {
+		t.Fatalf("gi should open the index buffer: %v", b.Kind)
+	}
+	checkScreen(t, "indexes", h.m.render())
 }
 
 // tlsSource is a fake connection with given settings and TLS state.

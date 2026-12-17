@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- `gi` opens the table's indexes in a tab, read-only: columns in order (with prefix length, `DESC` and expressions), unique, type, estimated distinct values, and whether the optimizer ignores it (invisible). `/` searches them and `yy` copies the text.
+- Fixed: `G` in the DDL buffer stopped one line before the end, so the last line of a long `CREATE TABLE` was never shown.
 - Fixed: `gf` on a foreign key over several columns filtered the target table on the cursor's column only, so rows that shared just that part matched too. It now matches all columns of the key, from the same row.
 - Editing a connection: when the host, port or user changes and the password field is left empty, the saved password is no longer sent to the new target, neither by "test connection" nor after saving (it is removed). The form says so; type the password again, or leave it empty for none.
 - The title bar tells a checked certificate from an unchecked one: `TLS ✓` with `verify` / `verify-ca`, a yellow `TLS (unverified)` for a remote connection with `preferred` (encrypted, certificate not checked). Before, both showed the same green `TLS`. The default stays `preferred`.

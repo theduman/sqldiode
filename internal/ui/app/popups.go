@@ -159,7 +159,7 @@ func (m *Model) openConnPicker() {
 func (m *Model) helpGroups() []keys.HelpGroup {
 	groups := m.keymap.Help(
 		[]keys.Section{{Key: "space", Title: "␣ Space (leader)"}, {Key: "g", Title: "g"}, {Key: "y", Title: "y — copy"}, {Key: "ctrl+w", Title: "ctrl-w — focus"}},
-		[]keys.Section{{Key: "", Title: "General"}, {Key: ctxGrid, Title: "Grid"}, {Key: ctxSidebar, Title: "Sidebar"}, {Key: ctxText, Title: "DDL buffer"}},
+		[]keys.Section{{Key: "", Title: "General"}, {Key: ctxGrid, Title: "Grid"}, {Key: ctxSidebar, Title: "Sidebar"}, {Key: ctxText, Title: "DDL / index buffer"}},
 	)
 	groups = append(groups,
 		keys.HelpGroup{Title: "Commands", Rows: []keys.HelpRow{

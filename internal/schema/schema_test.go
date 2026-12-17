@@ -67,6 +67,26 @@ func TestLoader(t *testing.T) {
 		t.Errorf("status index: %+v", ix)
 	}
 
+	env.Exec(t, "CREATE TABLE "+env.Schema+".ixopts (a INT, b INT, t TEXT, UNIQUE KEY u (a, b DESC), "+
+		"KEY p (t(10)) COMMENT 'prefix', KEY x ((a + b)) INVISIBLE, FULLTEXT KEY f (t))")
+	ixs, err := l.Indexes(ctx, env.Schema, "ixopts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]IndexDetail{}
+	for _, ix := range ixs {
+		ix.Cardinality = 0
+		got[ix.Name] = ix
+	}
+	if want := map[string]IndexDetail{
+		"u": {Name: "u", Type: "BTREE", Unique: true, Visible: true, Columns: []string{"a", "b DESC"}},
+		"p": {Name: "p", Type: "BTREE", Visible: true, Columns: []string{"t(10)"}, Comment: "prefix"},
+		"x": {Name: "x", Type: "BTREE", Columns: []string{"((`a` + `b`))"}},
+		"f": {Name: "f", Type: "FULLTEXT", Visible: true, Columns: []string{"t"}},
+	}; !reflect.DeepEqual(got, want) {
+		t.Errorf("index details:\n got %+v\nwant %+v", got, want)
+	}
+
 	ddl, err := l.DDL(ctx, env.Schema, "weird table")
 	if err != nil || !strings.Contains(ddl, "CREATE TABLE `weird table`") {
 		t.Errorf("ddl: %v %q", err, ddl)

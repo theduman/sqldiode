@@ -21,6 +21,7 @@ type Source interface {
 	Select(ctx context.Context, q query.Select) (*readonly.Result, error)
 	Count(ctx context.Context, q query.Select) (int64, error)
 	DDL(ctx context.Context, schemaName, table string) (string, error)
+	Indexes(ctx context.Context, schemaName, table string) ([]schema.IndexDetail, error)
 	Close() error
 }
 
@@ -87,4 +88,8 @@ func (s *mysqlSource) Count(ctx context.Context, q query.Select) (int64, error) 
 
 func (s *mysqlSource) DDL(ctx context.Context, sc, t string) (string, error) {
 	return s.loader.DDL(ctx, sc, t)
+}
+
+func (s *mysqlSource) Indexes(ctx context.Context, sc, t string) ([]schema.IndexDetail, error) {
+	return s.loader.Indexes(ctx, sc, t)
 }

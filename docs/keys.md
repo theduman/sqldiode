@@ -30,6 +30,7 @@ The same list opens in sqldiode with `?`. `␣` is the space bar, the leader key
 | `g>` | Last page (counts rows first if needed) |
 | `gf` | Follow FK (new buffer) |
 | `gd` | Table structure (DDL) |
+| `gi` | Indexes |
 | `gC` | Exact row count |
 
 ## y — copy
@@ -37,7 +38,7 @@ The same list opens in sqldiode with `?`. `␣` is the space bar, the leader key
 | Keys | Action |
 |------|--------|
 | `yc` | Copy cell |
-| `yy` | Copy row as JSON / Copy DDL |
+| `yy` | Copy row as JSON / Copy text |
 
 ## ctrl-w — focus
 
@@ -60,7 +61,7 @@ The same list opens in sqldiode with `?`. `␣` is the space bar, the leader key
 | `q` | Close buffer / quit |
 | `<esc>` | Cancel running query / clear search |
 
-## Grid · DDL buffer
+## Grid · DDL / index buffer
 
 | Keys | Action |
 |------|--------|
@@ -108,7 +109,7 @@ The same list opens in sqldiode with `?`. `␣` is the space bar, the leader key
 | `<ctrl+u>` | Half screen up |
 | `x` | Disconnect (on a connection) |
 
-## DDL buffer
+## DDL / index buffer
 
 | Keys | Action |
 |------|--------|

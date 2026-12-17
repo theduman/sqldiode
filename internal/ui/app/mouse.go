@@ -245,7 +245,7 @@ func (m *Model) wheel(mm tea.Mouse) tea.Cmd {
 	if b == nil {
 		return nil
 	}
-	if b.Kind == kindDDL {
+	if b.Kind != kindData {
 		m.textScroll(b, "text.down", d)
 		return nil
 	}

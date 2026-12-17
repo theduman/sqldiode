@@ -258,8 +258,8 @@ func (m *Model) renderMain() []string {
 	if b == nil {
 		return m.renderWelcome(r.w, r.h)
 	}
-	if b.Kind == kindDDL {
-		return m.renderDDL(b, r.w, r.h)
+	if b.Kind != kindData {
+		return m.renderText(b, r.w, r.h)
 	}
 	lines := []string{m.renderFilterBar(b, r.w)}
 	switch {
@@ -279,9 +279,14 @@ func (m *Model) renderMain() []string {
 	return lines
 }
 
-func (m *Model) renderDDL(b *Buffer, w, h int) []string {
+// renderText draws a DDL or index buffer.
+func (m *Model) renderText(b *Buffer, w, h int) []string {
 	var lines []string
-	lines = append(lines, style.Muted.Render(" "+b.FullName()+" — structure (read-only)"))
+	what, highlight := "structure", highlightSQL
+	if b.Kind == kindIndexes {
+		what, highlight = "indexes", styleIndexLine
+	}
+	lines = append(lines, style.Muted.Render(" "+b.FullName()+" — "+what+" (read-only)"))
 	if b.Loading {
 		return append(lines, style.Dim.Render(" "+spin.Frame(m.opts.Now())+" loading…"))
 	}
@@ -294,7 +299,7 @@ func (m *Model) renderDDL(b *Buffer, w, h int) []string {
 		if idx >= len(b.Lines) {
 			break
 		}
-		text := highlightSQL(b.Lines[idx])
+		text := highlight(b.Lines[idx])
 		if re != nil && re.MatchString(b.Lines[idx]) {
 			text = markHits(b.Lines[idx], re, idx == b.TextHit-1)
 		}
