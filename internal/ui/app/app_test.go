@@ -69,7 +69,8 @@ var fakeInfos = map[string]*schema.TableInfo{
 			{Name: "user_id", DataType: "int", ColumnType: "int"},
 			{Name: "status", DataType: "enum", ColumnType: "enum('new','paid')", EnumValues: []string{"new", "paid"}},
 		},
-		FKs: []schema.ForeignKey{{Column: "user_id", RefSchema: "shop", RefTable: "users", RefColumn: "id"}},
+		FKs:     []schema.ForeignKey{{Column: "user_id", RefSchema: "shop", RefTable: "users", RefColumn: "id"}},
+		Indexes: []schema.Index{{Name: "PRIMARY", Unique: true, Columns: []string{"id"}}},
 	},
 	"users": {
 		Columns: []schema.Column{{Name: "id", DataType: "int", ColumnType: "int", Key: "PRI"}, {Name: "name", DataType: "varchar", ColumnType: "varchar(20)"}},
@@ -369,6 +370,26 @@ func TestPagingAcrossPageEdge(t *testing.T) {
 	h.keys("ctrl+f")
 	if b.Offset != 200 {
 		t.Errorf("must not page past the end")
+	}
+}
+
+func TestPagesOrderByPrimaryKey(t *testing.T) {
+	h := newHarness(t)
+	h.m.openTable("fake", "shop", "orders", false, "")
+	h.run(h.m.loadBuffer(h.m.curBuf(), placeFirst))
+	h.keys("ctrl+f")
+	last := h.src.selects[len(h.src.selects)-1]
+	if sql, _ := last.SQL(); last.OrderBy != "" || !strings.Contains(sql, " ORDER BY `id` LIMIT 100 OFFSET 100") {
+		t.Fatalf("pages without ORDER BY should follow the primary key: %s", sql)
+	}
+	if c := h.m.curBuf().Cols[0]; c.Marker != "" {
+		t.Errorf("the key order is not a sort the user chose: header marker %q", c.Marker)
+	}
+	h.m.openTable("fake", "shop", "users", false, "") // no primary key in the fake
+	h.run(h.m.loadBuffer(h.m.curBuf(), placeFirst))
+	last = h.src.selects[len(h.src.selects)-1]
+	if sql, _ := last.SQL(); strings.Contains(sql, "ORDER BY") {
+		t.Errorf("a table without a primary key keeps no order: %s", sql)
 	}
 }
 

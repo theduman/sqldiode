@@ -23,6 +23,10 @@ type Select struct {
 	Schema, Table string
 	Where         string // condition only, without the WHERE keyword
 	OrderBy       string // list only, without ORDER BY
+	// KeyOrder orders the rows when OrderBy is empty: the primary key
+	// columns. Without an order MySQL may return the rows of LIMIT/OFFSET
+	// pages in any order, so a row could show on two pages or on none.
+	KeyOrder      []string
 	Limit, Offset int
 }
 
@@ -102,6 +106,12 @@ func (s Select) SQL() (string, error) {
 			return "", err
 		}
 		b.WriteString(" ORDER BY " + o)
+	} else if len(s.KeyOrder) > 0 {
+		cols := make([]string, len(s.KeyOrder))
+		for i, c := range s.KeyOrder {
+			cols[i] = QuoteIdent(c)
+		}
+		b.WriteString(" ORDER BY " + strings.Join(cols, ", "))
 	}
 	limit := s.Limit
 	if limit <= 0 {

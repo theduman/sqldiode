@@ -17,6 +17,20 @@ func TestParseEnum(t *testing.T) {
 	}
 }
 
+func TestPrimaryKey(t *testing.T) {
+	ti := &TableInfo{Indexes: []Index{
+		{Name: "PRIMARY", Unique: true, Columns: []string{"b", "a"}},
+		{Name: "a_idx", Columns: []string{"a"}},
+	}}
+	if got := ti.PrimaryKey(); !reflect.DeepEqual(got, []string{"b", "a"}) {
+		t.Errorf("primary key in key order: %v", got)
+	}
+	ti = &TableInfo{Indexes: []Index{{Name: "u", Unique: true, Columns: []string{"a"}}}}
+	if got := ti.PrimaryKey(); got != nil {
+		t.Errorf("a table without a primary key: %v", got)
+	}
+}
+
 func TestLoader(t *testing.T) {
 	env := testdb.New(t)
 	ctx := context.Background()

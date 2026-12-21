@@ -38,7 +38,7 @@ What you type is checked before it is sent: only a condition or a sort list, no 
 
 ## Moving around
 
-Rows load a page at a time (`:limit N` changes the page size). `j` / `k` scroll; moving past the last row loads the next page. `ctrl-f` / `ctrl-b` page, `g<` / `g>` jump to the first / last page. With the mouse, click `◀` / `▶` at the right end of the WHERE / ORDER BY bar, after `101–200 of ~12.4K`; a dimmed one means there is no page that way. In a narrow window they are left out to keep room for the fields. The row count is an estimate until you ask for the exact one with `gC`.
+Rows load a page at a time (`:limit N` changes the page size). `j` / `k` scroll; moving past the last row loads the next page. `ctrl-f` / `ctrl-b` page, `g<` / `g>` jump to the first / last page. With the mouse, click `◀` / `▶` at the right end of the WHERE / ORDER BY bar, after `101–200 of ~12.4K`; a dimmed one means there is no page that way. In a narrow window they are left out to keep room for the fields. With `ORDER BY` empty the rows come in primary key order, so no row shows on two pages or is left out; a table without a primary key keeps the server's order. The row count is an estimate until you ask for the exact one with `gC`.
 
 ## Looking closer
 

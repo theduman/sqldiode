@@ -36,6 +36,25 @@ func TestWhereOrderPage(t *testing.T) {
 
 // Typed fragments that try to break out of the statement are refused before
 // any SQL is produced.
+func TestKeyOrder(t *testing.T) {
+	s := Select{Schema: "shop", Table: "orders", KeyOrder: []string{"shop_id", "we`ird"}, Offset: 100}
+	sql, err := s.SQL()
+	want := "SELECT * FROM `shop`.`orders` ORDER BY `shop_id`, `we``ird` LIMIT 100 OFFSET 100"
+	if err != nil || sql != want {
+		t.Fatalf("\n got %s %v\nwant %s", sql, err, want)
+	}
+	if err := readonly.CheckSQL(sql); err != nil {
+		t.Errorf("guard: %v", err)
+	}
+	s.OrderBy = "status DESC"
+	if sql, _ := s.SQL(); !strings.Contains(sql, " ORDER BY status DESC LIMIT") {
+		t.Errorf("a typed ORDER BY replaces the key order: %s", sql)
+	}
+	if cnt, _ := s.CountSQL(); strings.Contains(cnt, "ORDER BY") {
+		t.Errorf("count needs no order: %s", cnt)
+	}
+}
+
 func TestHostileFragments(t *testing.T) {
 	bad := []Select{
 		{Where: "1) UNION SELECT authentication_string FROM mysql.user WHERE (1"},

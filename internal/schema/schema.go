@@ -78,6 +78,17 @@ func (ti *TableInfo) Column(name string) (Column, bool) {
 	return Column{}, false
 }
 
+// PrimaryKey returns the columns of the primary key in key order, nil when
+// the table has none.
+func (ti *TableInfo) PrimaryKey() []string {
+	for _, ix := range ti.Indexes {
+		if ix.Name == "PRIMARY" {
+			return ix.Columns
+		}
+	}
+	return nil
+}
+
 func (ti *TableInfo) FK(column string) (ForeignKey, bool) {
 	for _, fk := range ti.FKs {
 		if fk.Column == column {

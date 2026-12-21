@@ -382,6 +382,7 @@ func (m *Model) loadBuffer(b *Buffer, place cursorPlacement) tea.Cmd {
 		if err != nil {
 			return loadedMsg{bufID: id, seq: seq, err: err}
 		}
+		q.KeyOrder = ti.PrimaryKey()
 		res, err := src.Select(ctx, q)
 		return loadedMsg{bufID: id, seq: seq, info: ti, res: res, err: err}
 	}
