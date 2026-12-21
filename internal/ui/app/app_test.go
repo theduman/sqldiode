@@ -372,6 +372,46 @@ func TestPagingAcrossPageEdge(t *testing.T) {
 	}
 }
 
+func TestBarPageButtons(t *testing.T) {
+	h := newHarness(t)
+	h.m.openTable("fake", "shop", "orders", false, "")
+	h.run(h.m.loadBuffer(h.m.curBuf(), placeFirst))
+	b := h.m.curBuf()
+	mr := h.m.mainRect()
+	px := h.m.layoutBar(b, mr.w).pagerX
+	if px != mr.w-4 {
+		t.Fatalf("◀ should be 4 columns from the right end: x=%d width=%d", px, mr.w)
+	}
+	line := strings.Split(h.screen(), "\n")[mr.y]
+	if !strings.HasSuffix(line, "1–100 of ~250   ◀ ▶ ") || ansi.StringWidth(line) != mr.x+mr.w {
+		t.Fatalf("the bar should end with the range and ◀ ▶: %q", line)
+	}
+	h.click(mr.x+px, mr.y)
+	if b.Offset != 0 || h.m.mode != modeNormal {
+		t.Fatalf("◀ on the first page must stay: offset=%d mode=%v", b.Offset, h.m.mode)
+	}
+	h.click(mr.x+px+2, mr.y)
+	if b.Offset != 100 || b.rangeText() != "101–200 of ~250" {
+		t.Fatalf("▶ should load the next page: offset=%d %q", b.Offset, b.rangeText())
+	}
+	if x := h.m.layoutBar(b, mr.w).pagerX; x != px {
+		t.Fatalf("the buttons moved from column %d to %d when the range grew", px, x)
+	}
+	h.click(mr.x+px+2, mr.y)
+	h.click(mr.x+px+2, mr.y)
+	if b.Offset != 200 || !b.LastPage {
+		t.Fatalf("▶ must not page past the end: offset=%d last=%v", b.Offset, b.LastPage)
+	}
+	h.click(mr.x+px, mr.y)
+	if b.Offset != 100 {
+		t.Fatalf("◀ should load the previous page: offset=%d", b.Offset)
+	}
+	h.click(mr.x+px-3, mr.y) // on the range
+	if h.m.mode != modeNormal {
+		t.Fatalf("a click on the range must not start editing ORDER BY")
+	}
+}
+
 func TestSortAndQuickFilter(t *testing.T) {
 	h := newHarness(t)
 	h.run(h.m.openTable("fake", "shop", "orders", false, ""))

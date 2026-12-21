@@ -144,6 +144,7 @@ The same list opens in sqldiode with `?`. `␣` is the space bar, the leader key
 | `click` | Select |
 | `double click` | Record view |
 | `click header` | Sort by the column |
+| `click ◀ ▶` | Previous / next page |
 | `wheel` | Scroll |
 | `shift+wheel` | Scroll sideways |
 | `middle click tab` | Close the tab |

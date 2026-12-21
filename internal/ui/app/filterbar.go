@@ -317,7 +317,12 @@ type barLayout struct {
 	orderX, orderW int
 	whereClear     int // x of ✕, -1 if none
 	orderClear     int
+	pagerX         int // x of ◀ (▶ is two to the right), -1 if the bar is too narrow
+	rng            string
 }
+
+// pagerTail follows the row range at the right end of the bar.
+const pagerTail = "   ◀ ▶ "
 
 const fieldChrome = 3 // icon + spaces before the text
 
@@ -338,13 +343,23 @@ func (m *Model) fieldText(b *Buffer, md mode) string {
 	}
 }
 
-// layoutBar sizes the WHERE field to its text (between 35% and 70% of the
-// width); ORDER BY gets the rest.
+// layoutBar puts the row range and the ◀ ▶ page buttons at the right end, as
+// long as the fields keep 40 columns. It sizes the WHERE field to its text
+// (between 35% and 70% of the rest); ORDER BY gets what is left.
 func (m *Model) layoutBar(b *Buffer, w int) barLayout {
+	pagerX := -1
+	rng := " " + b.rangeText()
+	if pw := ansi.StringWidth(rng + pagerTail); w-pw >= 40 {
+		w -= pw
+		pagerX = w + ansi.StringWidth(rng) + 3
+	}
 	wt := ansi.StringWidth(m.fieldText(b, modeWhere))
 	whereW := max(min(wt+fieldChrome+4, w*70/100), max(w*35/100, 24))
 	whereW = min(whereW, w-12)
-	l := barLayout{whereX: 0, whereW: whereW, orderX: whereW + 1, orderW: w - whereW - 1, whereClear: -1, orderClear: -1}
+	l := barLayout{whereX: 0, whereW: whereW, orderX: whereW + 1, orderW: w - whereW - 1, whereClear: -1, orderClear: -1, pagerX: pagerX}
+	if pagerX >= 0 {
+		l.rng = rng
+	}
 	if b.Where != "" && !(m.mode == modeWhere && m.editBuf == b.ID) {
 		l.whereClear = l.whereX + l.whereW - 2
 	}
@@ -419,8 +434,19 @@ func highlightFragment(s string) string {
 
 func (m *Model) renderFilterBar(b *Buffer, w int) string {
 	l := m.layoutBar(b, w)
-	return m.renderField(b, modeWhere, l.whereW, l.whereClear >= 0) + style.Dim.Render("│") +
+	out := m.renderField(b, modeWhere, l.whereW, l.whereClear >= 0) + style.Dim.Render("│") +
 		m.renderField(b, modeOrder, l.orderW, l.orderClear >= 0)
+	if l.pagerX < 0 {
+		return out
+	}
+	prevS, nextS := style.Button, style.Button
+	if b.Offset == 0 {
+		prevS = style.Dim
+	}
+	if b.LastPage {
+		nextS = style.Dim
+	}
+	return out + style.Base.Render(l.rng) + "   " + prevS.Render("◀") + " " + nextS.Render("▶") + " "
 }
 
 // compRect places the completion list under the word being completed.

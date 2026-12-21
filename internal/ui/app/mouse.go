@@ -138,6 +138,12 @@ func (m *Model) click(mm tea.Mouse) tea.Cmd {
 		rx := x - mr.x
 		editing := (m.mode == modeWhere || m.mode == modeOrder) && m.editBuf == b.ID
 		switch {
+		case l.pagerX >= 0 && rx == l.pagerX:
+			return m.page(b, -1)
+		case l.pagerX >= 0 && rx == l.pagerX+2:
+			return m.page(b, 1)
+		case l.pagerX >= 0 && rx >= l.orderX+l.orderW:
+			return nil // the row range
 		case l.whereClear >= 0 && rx >= l.whereClear && rx < l.whereClear+2:
 			return m.applyWhere(b, "")
 		case l.orderClear >= 0 && rx >= l.orderClear && rx < l.orderClear+2:

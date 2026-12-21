@@ -4,6 +4,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+- The WHERE / ORDER BY bar ends with the row range and `◀` / `▶` buttons, as in mongodiode (`101–200 of ~12.4K   ◀ ▶`): click them for the previous / next page. Paging by scrolling past the last row was easy to miss. A button is dimmed when there is no page that way; in a narrow window they are left out to keep room for the fields.
 - Keys can be changed. On the help screen (`?`) press `e` on an action and then its new key; `a` adds a key, `d` goes back to the default, `x` leaves the action without a key. A key that is in use is taken from the other action, and the screen says so first. The changes are saved in `~/.config/sqldiode/keys.yaml`, which can also be written by hand, with another leader key if you like; a line with a mistake is left out and reported. `sqldiode -keys` prints every action with its keys.
 - `ctrl+c` quits only when pressed twice: the first one asks for the second. Any other key or a click takes it back. `:q`, `:qa` and `q` still quit at once, and `ctrl+c` still cancels a running query first.
 - `gi` opens the table's indexes in a tab, read-only: columns in order (with prefix length, `DESC` and expressions), unique, type, estimated distinct values, and whether the optimizer ignores it (invisible). `/` searches them and `yy` copies the text.

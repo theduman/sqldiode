@@ -190,6 +190,7 @@ func (m *Model) helpGroups() []keys.HelpGroup {
 			{Keys: "click", Desc: "Select"},
 			{Keys: "double click", Desc: "Record view"},
 			{Keys: "click header", Desc: "Sort by the column"},
+			{Keys: "click ◀ ▶", Desc: "Previous / next page"},
 			{Keys: "wheel", Desc: "Scroll"},
 			{Keys: "shift+wheel", Desc: "Scroll sideways"},
 			{Keys: "middle click tab", Desc: "Close the tab"},
