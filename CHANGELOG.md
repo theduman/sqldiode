@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
 - With `ORDER BY` empty, pages follow the primary key (`ORDER BY` its columns, in key order). Without an order MySQL may return the rows of `LIMIT`/`OFFSET` pages in any order, so a row could show on two pages or on none. A typed `ORDER BY` is used as before, and a table without a primary key keeps the server's order.
 - The WHERE / ORDER BY bar ends with the row range and `◀` / `▶` buttons, as in mongodiode (`101–200 of ~12.4K   ◀ ▶`): click them for the previous / next page. Paging by scrolling past the last row was easy to miss. A button is dimmed when there is no page that way; in a narrow window they are left out to keep room for the fields.
 - Keys can be changed. On the help screen (`?`) press `e` on an action and then its new key; `a` adds a key, `d` goes back to the default, `x` leaves the action without a key. A key that is in use is taken from the other action, and the screen says so first. The changes are saved in `~/.config/sqldiode/keys.yaml`, which can also be written by hand, with another leader key if you like; a line with a mistake is left out and reported. `sqldiode -keys` prints every action with its keys.
@@ -53,6 +55,7 @@ First public release.
 - `ctrl-r` (twice) in the connection list deletes a connection and its saved password.
 - TLS defaults to `preferred` (encrypted, certificate not checked, like the `mysql` client), so servers with MySQL's auto-generated certificate connect; `verify` checks the certificate.
 
+[1.2.0]: https://github.com/theduman/sqldiode/releases/tag/v1.2.0
 [1.1.0]: https://github.com/theduman/sqldiode/releases/tag/v1.1.0
 [1.0.1]: https://github.com/theduman/sqldiode/releases/tag/v1.0.1
 [1.0.0]: https://github.com/theduman/sqldiode/releases/tag/v1.0.0
